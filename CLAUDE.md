@@ -7,9 +7,13 @@ Vercel, Supabase (Postgres + RLS + Deno edge functions), M365 Graph for email.
 
 `npx vitest run` · `npx tsc -p tsconfig.app.json --noEmit` ·
 `npx tsc -p packages/proforma-core/tsconfig.json --noEmit` (strict) ·
-`npx eslint .` · `npx vite build` — all five are what
-`.github/workflows/ci.yml` runs, and all five exit 0 on main. `npm run
-test:ci` builds first so the bundle-hygiene test runs instead of skipping.
+`npx tsc -p packages/proforma-ui/tsconfig.json --noEmit` (strict) ·
+`npx eslint .` · `npx vite build` · `npm audit --omit=dev --audit-level=high`
+— all seven are what `.github/workflows/ci.yml` runs, and all seven exit 0
+on main. `npm run test:ci` builds first so the bundle-hygiene test runs
+instead of skipping. The audit step fails on advisories published after the
+last green run, so a red CI on an untouched dependency means "bump it", not
+"your change broke it".
 
 ## Where the engine lives
 
@@ -28,7 +32,31 @@ Put a business rule in the package with a test, never in a component.
 Two things are duplicated on purpose because a Deno function cannot import
 from the package: `engine/splitTiers.ts` ⇔ `send-recap/splitTiers.ts` (whole
 file) and the `RecapPayload` interfaces in `recap/payload.ts` ⇔ the top of
-`send-recap/template.ts`. A test fails if either pair drifts; edit both. There is no Deno here; `npx tsc --noEmit
+`send-recap/template.ts`. A test fails if either pair drifts; edit both.
+
+## Where the UI lives
+
+`packages/proforma-ui` (`@htl/proforma-ui`, same workspace arrangement) holds
+the tokens (`src/tokens.ts` as hex, `src/tokens.css` as `--pf-*` custom
+properties), a `pf-`-prefixed Tailwind build scoped to `.pf-root`, and the
+primitives in `src/primitives/`, each shown in every state on `/design`
+(team-only, `@htl/proforma-ui/gallery`). Its README has the rules; the two
+that bite: hosts restyle by overriding tokens, never classes, and a primitive
+is added when a page needs it, not before. The recap email's hex `BRAND`
+constants in `send-recap/template.ts` are a copy of the palette a Deno
+function cannot import; `tokens.test.ts` fails if they drift.
+
+Fonts are self-hosted (`@fontsource/inter`, `@fontsource/playfair-display`,
+imported in `src/main.tsx`) because the CSP in `vercel.json` allows `style-src`
+and `font-src` from `'self'` only — the old Google Fonts `<link>` was blocked
+and production rendered in system fonts for months. Don't put the link back.
+
+Until Phase 3 the app's own pages still use the shadcn-era tokens in
+`src/index.css` (`--primary`, `.gold-accent`, the glass classes…). They are
+marked LEGACY there and go away with the pages that use them; don't add uses
+and don't rename them — the churn lands on files that are about to be deleted.
+
+There is no Deno here; `npx tsc --noEmit
 --allowImportingTsExtensions --module esnext --moduleResolution bundler
 --target es2022 --lib es2022,dom,dom.iterable --skipLibCheck --strict
 supabase/functions/<fn>/index.ts` is the closest check for an edge function.

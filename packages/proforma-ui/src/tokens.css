@@ -1,0 +1,47 @@
+/*
+ * ProFarmA design tokens. Colours are RGB channel triplets so Tailwind's
+ * alpha modifiers work (`pf-bg-primary/10` → `rgb(19 41 75 / 0.1)`).
+ *
+ * The hex originals live in `tokens.ts`; `tokens.test.ts` fails if this file
+ * drifts from them. To restyle in a host (including a dark host), override
+ * on `.pf-root` after importing `@htl/proforma-ui/styles.css`:
+ *
+ *   .pf-root { --pf-primary: 30 41 59; }
+ */
+:root {
+  --pf-canvas: 242 242 242;
+  --pf-surface: 255 255 255;
+  --pf-surface-2: 247 247 247;
+  --pf-border: 214 214 214;
+  --pf-border-strong: 179 179 179;
+  --pf-ink: 26 26 26;
+  --pf-ink-muted: 74 74 74;
+  --pf-ink-subtle: 122 122 122;
+  --pf-primary: 19 41 75;
+  --pf-primary-hover: 14 31 58;
+  --pf-primary-fg: 255 255 255;
+  --pf-primary-soft: 236 240 246;
+  --pf-accent: 79 143 119;
+  --pf-accent-hover: 66 122 101;
+  --pf-accent-fg: 255 255 255;
+  --pf-accent-soft: 213 236 226;
+  --pf-mint: 111 191 158;
+  --pf-info: 141 168 209;
+  --pf-warning: 180 83 9;
+  --pf-warning-soft: 254 243 199;
+  --pf-danger: 185 28 28;
+  --pf-danger-soft: 254 226 226;
+  --pf-ring: 79 143 119;
+
+  --pf-font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --pf-font-display: "Playfair Display", Georgia, "Times New Roman", serif;
+
+  --pf-radius-sm: 0.25rem;
+  --pf-radius: 0.5rem;
+  --pf-radius-lg: 0.75rem;
+  --pf-radius-xl: 1rem;
+
+  --pf-shadow-sm: 0 1px 2px rgb(19 41 75 / 0.06);
+  --pf-shadow: 0 1px 3px rgb(19 41 75 / 0.08), 0 6px 16px -8px rgb(19 41 75 / 0.12);
+  --pf-shadow-lg: 0 24px 56px -24px rgb(19 41 75 / 0.4), 0 2px 6px rgb(19 41 75 / 0.08);
+}

@@ -1,0 +1,109 @@
+/*
+ * @htl/proforma-ui stylesheet. Import once in the host:
+ *
+ *   import "@htl/proforma-ui/styles.css";
+ *
+ * Compiled by the package's own Tailwind config (`pf-` prefix, preflight off),
+ * so nothing here touches elements outside a `.pf-root`. Fonts are the host's
+ * call: load Inter and Playfair Display (the app self-hosts them) or let the
+ * tokens fall back to the system stacks.
+ */
+@import "./tokens.css";
+@config "../tailwind.config.ts";
+
+@tailwind base;
+
+@layer base {
+  /* The subset of Tailwind's preflight that components rely on, scoped so a
+     host's own base styles are left alone. Element selectors sit inside
+     `:where()` so each rule has the specificity of `.pf-root` alone (0,1,0):
+     enough to beat a host's `input { … }`, but a tie with the `pf-*`
+     utilities below, which then win by source order. Without it,
+     `.pf-root input { padding: 0 }` outranks `pf-px-3`. */
+  .pf-root {
+    font-family: var(--pf-font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    color: rgb(var(--pf-ink));
+    font-feature-settings: "cv11", "ss01";
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pf-root *,
+  .pf-root ::before,
+  .pf-root ::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: rgb(var(--pf-border));
+  }
+  .pf-root :where(h1, h2, h3, h4, h5, h6, p, figure, blockquote, pre, hr, dl, dd) {
+    margin: 0;
+  }
+  .pf-root :where(h1, h2, h3, h4, h5, h6) {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .pf-root :where(ol, ul) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .pf-root :where(a) {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  .pf-root :where(button, input, optgroup, select, textarea) {
+    font-family: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+  }
+  .pf-root :where(button, [type="button"], [type="submit"], [type="reset"]) {
+    -webkit-appearance: button;
+    background-color: transparent;
+    background-image: none;
+  }
+  .pf-root :where(button, [role="button"]) {
+    cursor: pointer;
+  }
+  .pf-root :where(:disabled) {
+    cursor: default;
+  }
+  .pf-root :where(input, textarea)::placeholder {
+    color: rgb(var(--pf-ink-subtle));
+    opacity: 1;
+  }
+  .pf-root :where(textarea) {
+    resize: vertical;
+  }
+  .pf-root :where(table) {
+    border-collapse: collapse;
+    border-spacing: 0;
+    text-indent: 0;
+    border-color: inherit;
+  }
+  .pf-root :where(img, svg, video, canvas) {
+    display: block;
+    vertical-align: middle;
+  }
+  .pf-root :where(img, video) {
+    max-width: 100%;
+    height: auto;
+  }
+  .pf-root :where([hidden]) {
+    display: none;
+  }
+  .pf-root :where(button, a, label, input, select) {
+    touch-action: manipulation;
+  }
+}
+
+@tailwind components;
+@tailwind utilities;

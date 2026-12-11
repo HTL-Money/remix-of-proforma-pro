@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { parseMoney } from "@/lib/money";
-import { MIX_PRESETS } from "@/lib/proforma";
+import { describe, expect, it } from "vitest";
+import { parseMoney } from "./money";
+import { MIX_PRESETS } from "./proforma";
 
 describe("parseMoney", () => {
   it("parses plain numbers", () => {
