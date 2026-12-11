@@ -27,6 +27,11 @@ export function Calculator() {
 }
 ```
 
+Import the stylesheet before your own. Its reset is scoped to `.pf-root` and
+so has the specificity of one class, the same as a Tailwind utility; a tie
+goes to whichever loads later. With the package last, a `text-3xl` of yours on
+an `<h1>` inside a `PfRoot` loses to the reset's `font-size: inherit`.
+
 `useProForma(initial?)` is the headless half: `{ state, calc, brokerOnly,
 ledger, corrActive, corrUplift, hasPayroll, mixPreset, dispatch, actions }`.
 Every state change goes through `@htl/proforma-core`'s reducer, so the rules
