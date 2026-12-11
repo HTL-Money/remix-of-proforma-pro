@@ -13,11 +13,11 @@
 // Policy rules come from src/lib/password.ts, the same source ResetPassword and
 // ChangePasswordDialog use, so all three accept and reject identically.
 import { useMemo, useState } from "react";
-import { Check, KeyRound, Loader2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, KeyRound, X } from "lucide-react";
+import { Button, Card, Field, Input, PfRoot } from "@htl/proforma-ui";
+import { BrandMark } from "@/components/BrandMark";
 import { useAuth } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 import { PASSWORD_RULES, passwordErrorMessage, validatePassword } from "@/lib/password";
 
 export const ForcePasswordSetup = () => {
@@ -71,44 +71,49 @@ export const ForcePasswordSetup = () => {
   };
 
   return (
-    <div className="min-h-screen hero-bg text-primary-foreground flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6 py-16">
-        <div className="mx-auto rounded-lg bg-white flex items-center justify-center shadow-soft p-3 w-24 h-24">
-          <img src="/htl-logo.png" alt="Hometown Lending" className="h-full w-full object-contain" />
-        </div>
-
-        {changedButStuck ? (
-          <div className="text-center space-y-3">
-            <h1 className="font-display font-bold text-xl" style={{ color: "hsl(var(--success))" }}>
-              Your password was changed
-            </h1>
-            <p className="text-sm text-primary-foreground/75">
-              The new password is saved — use it from now on. We just couldn't finish
-              the last step. Try again, or sign out and back in.
-            </p>
-            <Button onClick={retryClear} disabled={busy} className="w-full gold-accent text-accent-foreground hover:opacity-90">
-              {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
-              Try again
-            </Button>
-            <button type="button" onClick={signOut} className="text-xs text-primary-foreground/70 underline underline-offset-2">
-              Sign out
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="text-center space-y-1">
-              <h1 className="font-display font-bold text-xl">Set your password</h1>
-              <p className="text-sm text-primary-foreground/70">
+    <PfRoot className="flex min-h-screen items-center justify-center bg-pf-primary px-4 py-12 text-pf-primary-fg">
+      <div className="flex w-full max-w-md flex-col gap-8">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <BrandMark size="md" />
+          {changedButStuck ? (
+            <div className="flex flex-col gap-1.5">
+              <h1 className="font-display text-2xl font-semibold leading-tight text-pf-primary-fg md:text-3xl">
+                Your password was changed
+              </h1>
+              <p className="text-sm text-white/75">
+                The new password is saved — use it from now on. We just couldn't finish
+                the last step. Try again, or sign out and back in.
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <h1 className="font-display text-2xl font-semibold leading-tight text-pf-primary-fg md:text-3xl">Set your password</h1>
+              <p className="text-sm text-white/75">
                 You're signed in with the temporary password from your welcome email.
                 Choose your own to continue — it's shared with the team until you do.
               </p>
               {user?.email && (
-                <p className="text-xs text-primary-foreground/55 pt-1">{user.email}</p>
+                <p className="text-xs text-white/60">{user.email}</p>
               )}
             </div>
-            <form className="space-y-4 text-left" onSubmit={e => { e.preventDefault(); if (canSubmit) submit(); }}>
-              <div className="space-y-1.5">
-                <Label htmlFor="force-password" className="text-xs text-primary-foreground/80">New password</Label>
+          )}
+        </div>
+
+        <Card as="section">
+          {changedButStuck ? (
+            <div className="flex flex-col gap-4">
+              <Button onClick={() => void retryClear()} size="lg" loading={busy} className="w-full">
+                Try again
+              </Button>
+              <div className="text-center">
+                <Button variant="link" size="sm" onClick={signOut} disabled={busy}>
+                  Sign out
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); if (canSubmit) void submit(); }}>
+              <Field label="New password">
                 <Input
                   id="force-password"
                   type="password"
@@ -117,11 +122,9 @@ export const ForcePasswordSetup = () => {
                   value={pw}
                   onChange={e => { setPw(e.target.value); setError(null); }}
                   disabled={busy}
-                  className="bg-white text-foreground"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="force-confirm" className="text-xs text-primary-foreground/80">Confirm new password</Label>
+              </Field>
+              <Field label="Confirm new password" error={confirm.length > 0 && !matches ? "The two passwords don't match." : undefined}>
                 <Input
                   id="force-confirm"
                   type="password"
@@ -129,40 +132,39 @@ export const ForcePasswordSetup = () => {
                   value={confirm}
                   onChange={e => { setConfirm(e.target.value); setError(null); }}
                   disabled={busy}
-                  className="bg-white text-foreground"
                 />
-                {confirm.length > 0 && !matches && (
-                  <p className="text-xs text-destructive">The two passwords don't match.</p>
-                )}
-              </div>
+              </Field>
 
-              <ul className="space-y-1 rounded-md bg-white/10 p-3">
+              <ul className="flex flex-col gap-1 rounded border border-pf-border bg-pf-surface-2 p-3">
                 {PASSWORD_RULES.map(rule => {
                   const met = rule.test(pw);
                   return (
-                    <li key={rule.id} className={`flex items-center gap-2 text-xs ${met ? "text-white" : "text-primary-foreground/60"}`}>
-                      {met ? <Check className="h-3.5 w-3.5 shrink-0" style={{ color: "hsl(var(--success))" }} /> : <X className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+                    <li key={rule.id} className={cn("flex items-center gap-2 text-xs", met ? "text-pf-accent" : "text-pf-ink-muted")}>
+                      {met ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <X className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />}
                       {rule.label}
                     </li>
                   );
                 })}
               </ul>
 
-              {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+              {error ? (
+                <p className="text-sm text-pf-danger" role="alert">
+                  {error}
+                </p>
+              ) : null}
 
-              <Button type="submit" disabled={!canSubmit} className="w-full gold-accent text-accent-foreground hover:opacity-90 h-11">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
-                {busy ? "Saving…" : "Save and continue"}
+              <Button type="submit" size="lg" disabled={!canSubmit} loading={busy} className="w-full">
+                {busy ? "Saving" : <><KeyRound aria-hidden="true" /> Save and continue</>}
               </Button>
+              <div className="text-center">
+                <Button variant="link" size="sm" onClick={signOut} disabled={busy}>
+                  Sign out instead
+                </Button>
+              </div>
             </form>
-            <div className="text-center">
-              <button type="button" onClick={signOut} className="text-xs text-primary-foreground/60 underline underline-offset-2 hover:text-primary-foreground">
-                Sign out instead
-              </button>
-            </div>
-          </>
-        )}
+          )}
+        </Card>
       </div>
-    </div>
+    </PfRoot>
   );
 };

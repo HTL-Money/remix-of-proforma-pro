@@ -3,8 +3,7 @@
 // tolerated "just refresh" since they knew the tool; a public-facing page
 // shouldn't ask that of a stranger.
 import { Component, ReactNode } from "react";
-import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, Callout, Card, PfRoot } from "@htl/proforma-ui";
 
 interface Props {
   children: ReactNode;
@@ -28,18 +27,17 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <div className="min-h-screen hero-bg text-primary-foreground flex items-center justify-center px-4">
-        <div className="max-w-sm text-center space-y-4">
-          <AlertTriangle className="h-10 w-10 mx-auto" style={{ color: "hsl(var(--success))" }} />
-          <h1 className="font-display font-bold text-2xl">Something went wrong</h1>
-          <p className="text-sm text-primary-foreground/75">
+      <PfRoot className="flex min-h-screen items-center justify-center bg-pf-canvas px-4 py-12 text-pf-ink">
+        <Card as="section" className="flex w-full max-w-md flex-col gap-4">
+          <h1 className="font-display text-2xl font-semibold leading-tight text-pf-primary">Something went wrong</h1>
+          <Callout tone="danger">
             An unexpected error occurred. Refreshing the page usually fixes it.
-          </p>
-          <Button onClick={() => window.location.reload()} className="gold-accent text-accent-foreground hover:opacity-90">
-            Refresh
-          </Button>
-        </div>
-      </div>
+          </Callout>
+          <div>
+            <Button onClick={() => window.location.reload()}>Refresh</Button>
+          </div>
+        </Card>
+      </PfRoot>
     );
   }
 }

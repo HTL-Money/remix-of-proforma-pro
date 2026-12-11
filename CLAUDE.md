@@ -51,10 +51,18 @@ imported in `src/main.tsx`) because the CSP in `vercel.json` allows `style-src`
 and `font-src` from `'self'` only — the old Google Fonts `<link>` was blocked
 and production rendered in system fonts for months. Don't put the link back.
 
-Until Phase 3 the app's own pages still use the shadcn-era tokens in
-`src/index.css` (`--primary`, `.gold-accent`, the glass classes…). They are
-marked LEGACY there and go away with the pages that use them; don't add uses
-and don't rename them — the churn lands on files that are about to be deleted.
+The app's own pages use the same palette through the `pf` colour namespace in
+the root `tailwind.config.ts` (`bg-pf-canvas`, `text-pf-ink-muted`,
+`border-pf-border`…), built from the package's Tailwind preset so a page and
+the components inside it read the same `--pf-*` variables. The package's own
+`pf-` utilities are generated only for files inside the package; an app file
+that uses one gets no CSS. The shadcn tokens left in `src/index.css`
+(`--primary`, `--border`…) exist for the four shadcn pieces the host still
+mounts — toast, sonner, tooltip and the mobile nav sheet — nothing else should
+read them. The calculator page (`src/pages/Index.tsx`) is a thin host around
+`<ProFormaCalculator>`: it owns the visitor's identity, the gate and deep
+link, the RETR lookups, local persistence and the send; the package owns the
+rest and has no network, toasts or secrets.
 
 There is no Deno here; `npx tsc --noEmit
 --allowImportingTsExtensions --module esnext --moduleResolution bundler

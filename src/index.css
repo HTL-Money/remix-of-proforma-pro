@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The app's pages are styled with @htl/proforma-ui (its --pf-* tokens and the
+   `pf` colour namespace in tailwind.config.ts). The shadcn tokens below exist
+   for the four shadcn pieces the host still mounts: toast, sonner, tooltip and
+   the mobile nav sheet. Nothing else should read them. */
 @layer base {
   :root {
     /* Hometown Lending palette
@@ -54,19 +58,6 @@
 
     --radius: 0.5rem;
 
-    /* LEGACY (deleted in Phase 3 with the pages that use them). The app's
-       colours now live in packages/proforma-ui/src/tokens.css as --pf-*;
-       these shadcn-era variables stay only until every page is on
-       proforma-ui. "gold" is a misnomer for the green accent; it goes with
-       the pages rather than being renamed across files about to be deleted. */
-    --gradient-hero: linear-gradient(135deg, hsl(217 60% 18%) 0%, hsl(217 55% 24%) 60%, hsl(161 28% 32%) 100%);
-    --gradient-gold: linear-gradient(135deg, hsl(161 28% 44%) 0%, hsl(161 30% 36%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(218 41% 98%) 100%);
-
-    --shadow-elegant: 0 10px 30px -12px hsl(217 60% 18% / 0.18);
-    --shadow-soft: 0 1px 3px hsl(217 60% 18% / 0.06), 0 1px 2px hsl(217 60% 18% / 0.04);
-    --shadow-gold: 0 8px 24px -10px hsl(161 28% 44% / 0.4);
-
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
@@ -98,59 +89,5 @@
   h1, h2, h3, h4 {
     font-family: 'Playfair Display', Georgia, serif;
     letter-spacing: -0.01em;
-  }
-}
-
-/* LEGACY component classes — every one of these is replaced by a proforma-ui
-   primitive (Stat, Card, Button…) and deleted in Phase 3 together with the
-   pages that use them. Do not add new uses. */
-@layer components {
-  .stat-label {
-    @apply text-xs uppercase tracking-wider text-muted-foreground font-semibold;
-  }
-  .stat-value {
-    @apply text-2xl font-bold text-foreground tabular-nums;
-  }
-  .section-header {
-    @apply text-xl font-semibold text-primary border-b border-border pb-2 mb-4 flex items-center gap-2;
-  }
-  .premium-card {
-    background: var(--gradient-card);
-    box-shadow: var(--shadow-soft);
-    @apply border border-border rounded-lg;
-  }
-  .hero-bg {
-    background: var(--gradient-hero);
-  }
-  .gold-accent {
-    background: var(--gradient-gold);
-  }
-
-  /* Glassmorphism system for the dashboard shell: frosted panels over a deep
-     brand gradient. Text on glass stays white/mint for contrast. */
-  .glass-bg {
-    background:
-      radial-gradient(1000px 500px at 85% -10%, hsl(158 30% 34% / 0.55), transparent 60%),
-      radial-gradient(800px 500px at -10% 100%, hsl(152 37% 59% / 0.25), transparent 55%),
-      linear-gradient(160deg, hsl(215 60% 12%) 0%, hsl(216 59% 18%) 45%, hsl(190 45% 16%) 100%);
-  }
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.07);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    box-shadow: 0 8px 32px rgba(8, 15, 30, 0.35);
-    @apply rounded-xl;
-  }
-  .glass-subtle {
-    background: rgba(255, 255, 255, 0.04);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    @apply rounded-lg;
-  }
-  .glass-chip {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.16);
   }
 }
