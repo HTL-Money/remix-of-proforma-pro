@@ -1,14 +1,17 @@
 // The HTL LO split tier table — the published comp rule, in one place.
 //
-// Lives inside send-recap (not src/lib) because BOTH sides need it and the
-// import can only flow this direction: the browser app imports from
-// supabase/functions freely (template.ts set that precedent), while a Deno
-// edge function cannot reach src/. The server needs it because since the
-// admin split override shipped, "what split does this volume earn?" is an
+// Two byte-identical copies of this file exist, and a test fails the build
+// if they ever differ:
+//   packages/proforma-core/src/engine/splitTiers.ts   (the browser/app engine)
+//   supabase/functions/send-recap/splitTiers.ts        (the Deno edge function)
+// A Deno function cannot import from the package, and the package must not
+// reach outside itself, so the table is duplicated on purpose and pinned by
+// splitTiers.test.ts. Edit both or neither. The server needs it because since
+// the admin split override shipped, "what split does this volume earn?" is an
 // AUTHORIZATION question — send-recap recomputes the tier from the payload's
 // volume and refuses a claimed split the volume doesn't earn unless a
-// verified admin sent it. A copy of this table drifting between app and
-// server would mean the UI shows one band and the server enforces another.
+// verified admin sent it. A copy drifting between app and server would mean
+// the UI shows one band and the server enforces another.
 //
 // The published rule, verbatim:
 //   up to $23,999,999/yr → 80/20

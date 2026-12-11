@@ -5,10 +5,30 @@ Vercel, Supabase (Postgres + RLS + Deno edge functions), M365 Graph for email.
 
 ## Verify before you claim
 
-`npx vitest run` · `npx tsc -p tsconfig.app.json --noEmit` · `npx eslint .` ·
-`npx vite build` — all four are what `.github/workflows/ci.yml` runs, and all
-four exit 0 on main. `npm run test:ci` builds first so the bundle-hygiene test
-runs instead of skipping. There is no Deno here; `npx tsc --noEmit
+`npx vitest run` · `npx tsc -p tsconfig.app.json --noEmit` ·
+`npx tsc -p packages/proforma-core/tsconfig.json --noEmit` (strict) ·
+`npx eslint .` · `npx vite build` — all five are what
+`.github/workflows/ci.yml` runs, and all five exit 0 on main. `npm run
+test:ci` builds first so the bundle-hygiene test runs instead of skipping.
+
+## Where the engine lives
+
+`packages/proforma-core` (`@htl/proforma-core`, an npm workspace linked into
+`node_modules`, `exports` pointing at TS source so Vite/Vitest/tsc need no
+build step) holds everything that is not a React component: the engine
+(`engine/`), the five page-level rules (`rules/`), the pure state transitions
+and reducer (`state/`), RETR mapping/parsing/lookup (`retr/`), the recap
+payload and send call (`recap/`), and `createProFormaClient`, the only place
+a host hands over credentials (it refuses a service-role key). `src/lib/
+proforma.ts`, `bps.ts`, `retrText.ts`, `retrApply.ts`, `retrApi.ts`,
+`retrReportStore.ts` and `recapEmail.ts` are re-export shims that bind the
+engine to the app's supabase-js client through `src/lib/proformaClient.ts`.
+Put a business rule in the package with a test, never in a component.
+
+Two things are duplicated on purpose because a Deno function cannot import
+from the package: `engine/splitTiers.ts` ⇔ `send-recap/splitTiers.ts` (whole
+file) and the `RecapPayload` interfaces in `recap/payload.ts` ⇔ the top of
+`send-recap/template.ts`. A test fails if either pair drifts; edit both. There is no Deno here; `npx tsc --noEmit
 --allowImportingTsExtensions --module esnext --moduleResolution bundler
 --target es2022 --lib es2022,dom,dom.iterable --skipLibCheck --strict
 supabase/functions/<fn>/index.ts` is the closest check for an edge function.

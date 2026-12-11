@@ -40,6 +40,15 @@ import { RetrDateRange, RETR_DEFAULT_RANGE, RETR_RANGE_OPTIONS, periodLabel, per
 import { useAuth } from "@/lib/auth";
 import { storeReferralToken } from "@/lib/referral";
 import { bpsToSplit } from "@/lib/bps";
+// The page-level business rules and state transitions live in the engine
+// package; this component only decides what to show and what to say.
+import {
+  clampComp, deriveAvgLoan, allocateMix, mixTotal, effectiveMixPct, corrUplift as corrUpliftOf, isCorrActive,
+  resumeOrOverwrite, mergeStoredState, activeMixPreset,
+  setBucket as setBucketState, setCorrEnabled as setCorrEnabledState, setSplitOverride as setSplitOverrideState,
+  setMixPreset as setMixPresetState, setMixPct as setMixPctState,
+  addEmployee as addEmployeeState, updateEmployee as updateEmployeeState, removeEmployee as removeEmployeeState,
+} from "@htl/proforma-core";
 
 const STORAGE_KEY = "htl_lo_proforma_v7"; // v7: zeroed-out defaults (drop pre-filled v6 drafts)
 const GATE_KEY = "htl_nmls_gate_v1";
@@ -50,11 +59,7 @@ const blurOnWheel = (e: React.WheelEvent<HTMLInputElement>) => e.currentTarget.b
 const loadState = (): ModelState => {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const def = defaultState();
-      return { ...def, ...parsed, buckets: parsed.buckets ?? def.buckets, employees: parsed.employees ?? def.employees };
-    }
+    if (raw) return mergeStoredState(JSON.parse(raw));
   } catch {
     // Corrupt or legacy JSON in localStorage: fall through to defaults rather
     // than white-screening the calculator. Nothing to report — the saved draft
@@ -451,32 +456,29 @@ const Index = () => {
     sessionStorage.setItem(GATE_KEY, "1");
     setGated(false);
     (async () => {
+      let report: StoredRetrReport | null = null;
       if (isCloudConfigured()) {
         // Everyone gets the live RETR API; the shared report store fallback is
         // team-only (its RLS is authenticated-only and would just fail).
         try {
-          const report = await lookupRetrReport(deepLinkNmls, { sharedStore: isTeamMember });
-          if (report) {
-            applyStoredReport(deepLinkNmls, report);
-            setDeepLinkPull("ok");
-          } else {
-            setState({ ...defaultState(), nmls: deepLinkNmls });
-            setDeepLinkPull("none");
+          report = await lookupRetrReport(deepLinkNmls, { sharedStore: isTeamMember });
+          setDeepLinkPull(report ? "ok" : "none");
+          if (!report) {
             toast(isTeamMember
               ? { title: "No RETR report on file", description: `No production on file yet for NMLS ${deepLinkNmls}.` }
               : { title: "No RETR data found", description: `No live RETR data for NMLS ${deepLinkNmls} yet.` });
           }
         } catch (e) {
-          setState({ ...defaultState(), nmls: deepLinkNmls });
           setDeepLinkPull("error");
           toast({ title: "Lookup failed", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
         }
-      } else {
-        setState({ ...defaultState(), nmls: deepLinkNmls });
       }
-      // The invite carried their current comp: apply it on top of whatever the
-      // pull produced, so the comparison has a current column from the start.
-      if (deepLinkSplit != null) setState(s => ({ ...s, currentSplit: deepLinkSplit }));
+      // A deep link always starts fresh (no draft to resume). The invite
+      // carried their current comp: it rides on top of whatever the pull
+      // produced, so the comparison has a current column from the start.
+      const outcome = resumeOrOverwrite(null, { nmls: deepLinkNmls, report, currentSplit: deepLinkSplit });
+      setState(outcome.state);
+      if (outcome.action === "apply" && report) announceReport(deepLinkNmls, report);
       // Strip nmls/bps (consumed) but KEEP ?ref= in the address bar, so a
       // reload or a copied URL still carries the attribution.
       setSearchParams(deepLinkRef ? { ref: deepLinkRef } : {}, { replace: true });
@@ -485,12 +487,8 @@ const Index = () => {
 
   // Keep avg loan in sync
   useEffect(() => {
-    if (!state.avgLoanOverride && state.annualFiles > 0) {
-      const v = state.annualVolume / state.annualFiles;
-      if (Math.abs(v - state.avgLoanAmount) > 0.5) {
-        setState(s => ({ ...s, avgLoanAmount: v }));
-      }
-    }
+    const v = deriveAvgLoan(state);
+    if (v != null) setState(s => ({ ...s, avgLoanAmount: v }));
   }, [state.annualVolume, state.annualFiles, state.avgLoanOverride]); // eslint-disable-line
 
   // One calc for everything — on-screen figures and every artifact that
@@ -499,48 +497,34 @@ const Index = () => {
   // effective-vs-real is gone by owner request.)
   const calc = useMemo(() => calculate(state), [state]);
   const calcBrokerOnly = useMemo(() => calculateBrokerOnly(state), [state]);
-  const corrUplift = calc.finalLoNetComp - calcBrokerOnly.finalLoNetComp;
-  const corrActive = state.buckets.some(b => b.channel === "Correspondent" && b.active);
+  const corrUplift = corrUpliftOf(calc, calcBrokerOnly);
+  const corrActive = isCorrActive(state);
 
   // Payroll-dependent columns/cards only make sense once someone is on payroll.
   // A solo LO should never see a team-cost concept at all.
   const hasPayroll = state.employees.length > 0;
 
-  const setCorrEnabled = (on: boolean) => setState(s => ({
-    ...s,
-    buckets: s.buckets.map(b => b.channel === "Correspondent" ? { ...b, active: on } : b),
-  }));
+  const setCorrEnabled = (on: boolean) => setState(s => setCorrEnabledState(s, on));
 
   const updateBucket = (key: ChannelKey, patch: Partial<Bucket>) => {
-    setState(s => ({
-      ...s,
-      buckets: s.buckets.map(b => {
-        if (b.key !== key) return b;
-        const next = { ...b, ...patch };
-        if (patch.compPct !== undefined) {
-          if (b.channel === "Broker" && patch.compPct > BROKER_CAP) {
-            toast({ title: "Broker comp capped", description: `Broker comp is capped at ${BROKER_CAP}%.` });
-            next.compPct = BROKER_CAP;
-          }
-          if (b.channel === "Correspondent") {
-            if (patch.compPct < CORR_MIN) next.compPct = CORR_MIN;
-            if (patch.compPct > CORR_MAX) next.compPct = CORR_MAX;
-          }
-        }
-        return next;
-      }),
-    }));
+    // The engine clamps; the page only decides whether that deserves a word.
+    if (patch.compPct !== undefined) {
+      const bucket = state.buckets.find(b => b.key === key);
+      if (bucket && clampComp(bucket.channel, patch.compPct).clamped === "broker-cap") {
+        toast({ title: "Broker comp capped", description: `Broker comp is capped at ${BROKER_CAP}%.` });
+      }
+    }
+    setState(s => setBucketState(s, key, patch));
   };
-
 
   const addEmployee = (emp: Omit<Employee, "id">) => {
-    setState(s => ({ ...s, employees: [...s.employees, { id: crypto.randomUUID(), ...emp }] }));
+    setState(s => addEmployeeState(s, { id: crypto.randomUUID(), ...emp }));
   };
   const updateEmployee = (id: string, patch: Partial<Employee>) => {
-    setState(s => ({ ...s, employees: s.employees.map(e => e.id === id ? { ...e, ...patch } : e) }));
+    setState(s => updateEmployeeState(s, id, patch));
   };
   const removeEmployee = (id: string) => {
-    setState(s => ({ ...s, employees: s.employees.filter(e => e.id !== id) }));
+    setState(s => removeEmployeeState(s, id));
   };
 
   const reset = () => {
@@ -551,8 +535,9 @@ const Index = () => {
     toast({ title: "Model reset", description: "All inputs restored to defaults." });
   };
 
-  const applyStoredReport = (nmls: string, report: StoredRetrReport) => {
-    setState(applyRetrResult({ ...defaultState(), nmls }, report.parsed));
+  // Everything that happens AROUND a freshly applied report: the PDF link, the
+  // highlight flash and the toast. The state itself comes from the engine.
+  const announceReport = (nmls: string, report: StoredRetrReport) => {
     setRetrPdfUrl(report.pdfUrl);
     // Brief highlight flash on the now-populated production fields — the
     // "catches their eye" flourish requested alongside the 12-month default.
@@ -565,6 +550,11 @@ const Index = () => {
     });
   };
 
+  const applyStoredReport = (nmls: string, report: StoredRetrReport) => {
+    setState(applyRetrResult({ ...defaultState(), nmls }, report.parsed));
+    announceReport(nmls, report);
+  };
+
   const handleGateEnter = ({ nmls, report, currentSplit }: { nmls: string; report: StoredRetrReport | null; currentSplit: number | null }) => {
     sessionStorage.setItem(GATE_KEY, "1");
     setGated(false);
@@ -572,28 +562,20 @@ const Index = () => {
     // once per session, and never re-asked after an answer. The modal itself
     // also bails if employees already exist (resumed draft).
     if (!isTeamMember && !noPayroll) setPayrollPromptOpen(true);
-    if (normalizeNmls(state.nmls) === nmls && state.annualVolume > 0) {
-      // Same LO as the in-progress draft — resume it rather than clobbering
-      // edits. A BPS entered at the gate still applies: it's fresher than
-      // whatever the draft held.
-      if (currentSplit != null) setState(s => ({ ...s, currentSplit }));
+    // resume / apply / blank — the rule (and its reasons) lives in the engine.
+    const outcome = resumeOrOverwrite(state, { nmls, report, currentSplit });
+    setState(outcome.state);
+    if (outcome.action === "resume") {
       toast({ title: "Resumed", description: `Continuing your in-progress pro forma for NMLS ${nmls}.` });
-      return;
-    }
-    if (report) {
-      applyStoredReport(nmls, report);
-      if (currentSplit != null) setState(s => ({ ...s, currentSplit }));
-    } else {
-      // No RETR data: hand over a blank, EDITABLE calculator (retrSourced
-      // stays false from defaultState) so the recruit can enter their own
-      // production instead of dead-ending on locked empty fields.
-      setState({ ...defaultState(), nmls, currentSplit });
+    } else if (outcome.action === "apply" && report) {
+      announceReport(nmls, report);
+    } else if (outcome.action === "blank" && isCloudConfigured()) {
+      // No RETR data: the engine handed over a blank, EDITABLE calculator so
+      // the recruit can enter their own production instead of dead-ending.
       // When unconfigured, the gate already toasted "Working locally" — don't replace it (TOAST_LIMIT is 1).
-      if (isCloudConfigured()) {
-        toast(isTeamMember
-          ? { title: "No RETR report on file", description: `No production on file yet for NMLS ${nmls}.` }
-          : { title: "No RETR data found", description: `No data came back for NMLS ${nmls} — enter your production below.` });
-      }
+      toast(isTeamMember
+        ? { title: "No RETR report on file", description: `No production on file yet for NMLS ${nmls}.` }
+        : { title: "No RETR data found", description: `No data came back for NMLS ${nmls} — enter your production below.` });
     }
   };
 
@@ -972,7 +954,7 @@ const Index = () => {
                       // Picking the band the volume already earns clears the
                       // override instead of storing a redundant one, so the
                       // split keeps tracking volume again from that point.
-                      setState(s => ({ ...s, splitOverride: pct === calc.derivedTier.loPct ? null : pct }));
+                      setState(s => setSplitOverrideState(s, pct));
                     }}
                   />
                   {calc.splitSource === "override" ? (
@@ -1000,33 +982,19 @@ const Index = () => {
                 <Chips
                   aria-label="Loan mix preset"
                   options={MIX_PRESETS.map(p => ({ label: p.label, value: p.key }))}
-                  value={MIX_PRESETS.find(p =>
-                    (["fha", "va", "conv", "nonqm"] as const).every(k => p.mix[k] === state.loanTypeMix[k]),
-                  )?.key ?? ""}
-                  onChange={key => {
-                    const preset = MIX_PRESETS.find(p => p.key === key);
-                    if (preset) setState(s => ({ ...s, loanTypeMix: { ...preset.mix } }));
-                  }}
+                  value={activeMixPreset(state.loanTypeMix) ?? ""}
+                  onChange={key => setState(s => setMixPresetState(s, key))}
                 />
               )}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-2xl pt-1">
                 {(["fha", "va", "conv", "nonqm"] as const).map(k => {
                   const labels: Record<typeof k, string> = { fha: "FHA", va: "VA", conv: "Conventional", nonqm: "Non-QM" };
-                  const order: Array<"fha" | "va" | "conv" | "nonqm"> = ["fha", "va", "conv", "nonqm"];
                   const total = Math.max(0, Math.round(state.annualFiles || 0));
-                  const counts: Record<"fha" | "va" | "conv" | "nonqm", number> = (() => {
-                    // All four keys seeded, so this is a complete Record from
-                    // the start — the loop overwrites rather than fills in, and
-                    // `used` can never accumulate an undefined.
-                    const c: Record<"fha" | "va" | "conv" | "nonqm", number> = { fha: 0, va: 0, conv: 0, nonqm: 0 };
-                    let used = 0;
-                    order.forEach((key, i) => {
-                      if (i === order.length - 1) c[key] = Math.max(0, total - used);
-                      else { c[key] = Math.round(total * (state.loanTypeMix[key] / 100)); used += c[key]; }
-                    });
-                    return c;
-                  })();
-                  const pct = total > 0 ? (counts[k] / total) * 100 : state.loanTypeMix[k];
+                  // Whole-file counts that always foot to the total (Non-QM
+                  // takes the rounding remainder) — the same rule the engine
+                  // routes buckets with.
+                  const counts = allocateMix(state.annualFiles, state.loanTypeMix);
+                  const pct = effectiveMixPct(state.annualFiles, state.loanTypeMix, k);
                   return (
                     <div key={k} className="space-y-1">
                       <Label className="text-xs" htmlFor={state.retrSourced ? undefined : `mix-${k}`}>{labels[k]}</Label>
@@ -1048,10 +1016,7 @@ const Index = () => {
                             step="1"
                             onWheel={blurOnWheel}
                             value={state.loanTypeMix[k]}
-                            onChange={e => setState(s => ({
-                              ...s,
-                              loanTypeMix: { ...s.loanTypeMix, [k]: Math.max(0, Math.min(100, +e.target.value || 0)) },
-                            }))}
+                            onChange={e => setState(s => setMixPctState(s, k, +e.target.value))}
                           />
                           <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">%</span>
                         </div>
@@ -1063,12 +1028,9 @@ const Index = () => {
                   );
                 })}
               </div>
-              {!state.retrSourced && (() => {
-                const mixTotal = (["fha", "va", "conv", "nonqm"] as const).reduce((sum, k) => sum + (state.loanTypeMix[k] || 0), 0);
-                return Math.round(mixTotal) !== 100 ? (
-                  <Warn>Loan mix adds to {Math.round(mixTotal)}% — adjust so it totals 100%.</Warn>
-                ) : null;
-              })()}
+              {!state.retrSourced && Math.round(mixTotal(state.loanTypeMix)) !== 100 && (
+                <Warn>Loan mix adds to {Math.round(mixTotal(state.loanTypeMix))}% — adjust so it totals 100%.</Warn>
+              )}
               <p className="text-xs text-muted-foreground">
                 FHA stays Broker (2.75% cap). VA &amp; Conventional route to Correspondent when active; otherwise Broker. Non-QM routes to Correspondent Non-QM when active.
               </p>
