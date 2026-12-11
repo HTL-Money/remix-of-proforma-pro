@@ -41,7 +41,7 @@ export interface CardHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 export const CardHeader = ({ className, title, description, action, eyebrow, children, ...props }: CardHeaderProps) => (
   <div className={cn("pf-flex pf-items-start pf-justify-between pf-gap-4", className)} {...props}>
     <div className="pf-min-w-0 pf-flex pf-flex-col pf-gap-1">
-      {eyebrow ? <p className="pf-text-[11px] pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle">{eyebrow}</p> : null}
+      {eyebrow ? <p className="pf-text-2xs pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle">{eyebrow}</p> : null}
       {title ? <h3 className="pf-font-display pf-text-lg pf-font-semibold pf-leading-tight pf-text-primary [.pf-bg-primary_&]:pf-text-primary-fg">{title}</h3> : null}
       {description ? <p className="pf-text-sm pf-text-ink-muted [.pf-bg-primary_&]:pf-text-primary-fg/75">{description}</p> : null}
       {children}

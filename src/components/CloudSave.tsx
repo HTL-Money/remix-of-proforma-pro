@@ -265,7 +265,7 @@ export const CloudSave = ({ state, onLoad }: CloudSaveProps) => {
                 >
                   {pendingRecap?.source === "resend" ? "Back" : "Skip"}
                 </Button>
-                <Button onClick={handleSendRecap} disabled={sending} className="brand-accent text-accent-foreground hover:opacity-90">
+                <Button onClick={handleSendRecap} disabled={sending} className="gold-accent text-accent-foreground hover:opacity-90">
                   {sending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Mail className="h-4 w-4 mr-1" />}
                   {sending ? "Sending…" : "Send Recap"}
                 </Button>
@@ -278,11 +278,11 @@ export const CloudSave = ({ state, onLoad }: CloudSaveProps) => {
                 <div className="flex gap-2">
                   <Input value={saveName} onChange={e => setSaveName(e.target.value)} placeholder="e.g. Jane Smith — 90% split" />
                   {currentId && (
-                    <Button onClick={handleUpdate} disabled={busy} className="brand-accent text-accent-foreground hover:opacity-90 shrink-0">
+                    <Button onClick={handleUpdate} disabled={busy} className="gold-accent text-accent-foreground hover:opacity-90 shrink-0">
                       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Update
                     </Button>
                   )}
-                  <Button onClick={handleSaveNew} disabled={busy} variant={currentId ? "outline" : "default"} className={currentId ? "shrink-0" : "brand-accent text-accent-foreground hover:opacity-90 shrink-0"}>
+                  <Button onClick={handleSaveNew} disabled={busy} variant={currentId ? "outline" : "default"} className={currentId ? "shrink-0" : "gold-accent text-accent-foreground hover:opacity-90 shrink-0"}>
                     {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} {currentId ? "Save as New" : "Save"}
                   </Button>
                 </div>

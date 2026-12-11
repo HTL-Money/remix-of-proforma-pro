@@ -22,13 +22,13 @@ export default {
       // @htl/proforma-ui/tailwind.preset and these shadcn-era entries go.
       backgroundImage: {
         'gradient-hero': 'var(--gradient-hero)',
-        'gradient-accent': 'var(--gradient-accent)',
+        'gradient-gold': 'var(--gradient-gold)',
         'gradient-card': 'var(--gradient-card)',
       },
       boxShadow: {
         elegant: 'var(--shadow-elegant)',
         soft: 'var(--shadow-soft)',
-        accent: 'var(--shadow-accent)',
+        gold: 'var(--shadow-gold)',
       },
       colors: {
         success: {

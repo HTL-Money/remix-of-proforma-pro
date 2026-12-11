@@ -3,9 +3,13 @@
  *
  * `tokens.css` carries the same values as `--pf-*` custom properties (RGB
  * channels, so Tailwind's alpha modifiers work), and the recap email's
- * `BRAND` object in `supabase/functions/send-recap/template.ts` carries the
+ * `BRAND` constants in `supabase/functions/send-recap/template.ts` carry the
  * hex values a Deno function cannot import. `tokens.test.ts` fails if any of
  * the three drift.
+ *
+ * There is one palette. The names are semantic (surface, ink, primary-fg…)
+ * rather than literal, so a host that runs dark overrides the variables on
+ * `.pf-root` and every component follows; nothing here switches a theme.
  */
 
 export type PfColorName =
@@ -35,8 +39,8 @@ export type PfColorName =
 
 export type PfPalette = Record<PfColorName, string>;
 
-/** Light theme — the brand as it appears on paper, in the app and in email. */
-export const PF_LIGHT: PfPalette = {
+/** The brand as it appears on paper, in the app and in email. */
+export const PF_PALETTE: PfPalette = {
   canvas: "#F2F2F2",
   surface: "#FFFFFF",
   "surface-2": "#F7F7F7",
@@ -56,7 +60,7 @@ export const PF_LIGHT: PfPalette = {
   "accent-hover": "#427A65",
   "accent-fg": "#FFFFFF",
   "accent-soft": "#D5ECE2",
-  // Light mint — highlights on navy surfaces (email bars, chart series).
+  // Light mint — highlights on navy surfaces (email bars, the hero card).
   mint: "#6FBF9E",
   // Soft blue — informational, never for actions.
   info: "#8DA8D1",
@@ -68,74 +72,15 @@ export const PF_LIGHT: PfPalette = {
 };
 
 /**
- * Dark theme. Not switched on anywhere in v1 — it exists so the tokens are
- * proven dark-ready (the /design page has a toggle) and a host that runs dark
- * can set `data-pf-theme="dark"` on any ancestor.
- */
-export const PF_DARK: PfPalette = {
-  canvas: "#0B1322",
-  surface: "#121F38",
-  "surface-2": "#1A2A48",
-  border: "#2A3B5C",
-  "border-strong": "#3D5280",
-  ink: "#F2F4F8",
-  "ink-muted": "#B7C0D1",
-  "ink-subtle": "#8391A8",
-  primary: "#E6ECF5",
-  "primary-hover": "#FFFFFF",
-  "primary-fg": "#13294B",
-  "primary-soft": "#1F3358",
-  accent: "#6FBF9E",
-  "accent-hover": "#8ACDB2",
-  "accent-fg": "#0B1322",
-  "accent-soft": "#1C3A33",
-  mint: "#6FBF9E",
-  info: "#8DA8D1",
-  warning: "#F5B544",
-  "warning-soft": "#3A2A0C",
-  danger: "#F08A8A",
-  "danger-soft": "#3F1414",
-  ring: "#6FBF9E",
-};
-
-export const PF_FONTS = {
-  sans: '"Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-  display: '"Playfair Display", Georgia, "Times New Roman", serif',
-} as const;
-
-export const PF_RADIUS = {
-  sm: "0.25rem",
-  md: "0.5rem",
-  lg: "0.75rem",
-  xl: "1rem",
-} as const;
-
-/**
  * The recap email's palette, named the way `template.ts` names it. The email
  * is HTML with inline hex colours, so it reads these as literals; the test
  * keeps the literals equal to this.
  */
 export const PF_BRAND = {
-  navy: PF_LIGHT.primary,
-  green: PF_LIGHT.accent,
-  mint: PF_LIGHT.mint,
-  grayBg: PF_LIGHT.canvas,
-  grayDark: PF_LIGHT["ink-muted"],
-  grayMid: PF_LIGHT["ink-subtle"],
+  navy: PF_PALETTE.primary,
+  green: PF_PALETTE.accent,
+  mint: PF_PALETTE.mint,
+  grayBg: PF_PALETTE.canvas,
+  grayDark: PF_PALETTE["ink-muted"],
+  grayMid: PF_PALETTE["ink-subtle"],
 } as const;
-
-/** `#13294B` → `"19 41 75"`, the channel form `tokens.css` stores. */
-export function hexToRgbChannels(hex: string): string {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) throw new Error(`Not a 6-digit hex colour: ${hex}`);
-  const n = parseInt(m[1], 16);
-  return `${(n >> 16) & 255} ${(n >> 8) & 255} ${n & 255}`;
-}
-
-/** Read a token at runtime (e.g. for a canvas chart) with its hex fallback. */
-export function pfColor(name: PfColorName, el?: Element | null): string {
-  if (typeof window === "undefined" || typeof getComputedStyle !== "function") return PF_LIGHT[name];
-  const target = el ?? document.documentElement;
-  const channels = getComputedStyle(target).getPropertyValue(`--pf-${name}`).trim();
-  return channels ? `rgb(${channels})` : PF_LIGHT[name];
-}

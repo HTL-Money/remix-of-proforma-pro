@@ -35,7 +35,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <p className="text-sm text-primary-foreground/75">
             An unexpected error occurred. Refreshing the page usually fixes it.
           </p>
-          <Button onClick={() => window.location.reload()} className="brand-accent text-accent-foreground hover:opacity-90">
+          <Button onClick={() => window.location.reload()} className="gold-accent text-accent-foreground hover:opacity-90">
             Refresh
           </Button>
         </div>

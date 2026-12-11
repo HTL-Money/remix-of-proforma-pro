@@ -427,7 +427,7 @@ const RecruitLinks = () => {
                     Pulls their live production, builds the full recap (visual, Word report, deck),
                     and emails it to them immediately. You're automatically BCC'd and credited.
                   </p>
-                  <Button type="submit" disabled={sending} className="brand-accent text-accent-foreground hover:opacity-90">
+                  <Button type="submit" disabled={sending} className="gold-accent text-accent-foreground hover:opacity-90">
                     {sending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
                     {sending ? "Sending…" : "Generate & Send"}
                   </Button>
@@ -464,7 +464,7 @@ const RecruitLinks = () => {
                   className="bg-white text-foreground"
                 />
               </div>
-              <Button type="submit" disabled={creating} className="brand-accent text-accent-foreground hover:opacity-90">
+              <Button type="submit" disabled={creating} className="gold-accent text-accent-foreground hover:opacity-90">
                 {creating ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Plus className="h-4 w-4 mr-1" />}
                 Create link
               </Button>

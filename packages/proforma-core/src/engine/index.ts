@@ -10,3 +10,4 @@ export {
   calculate, calculateBrokerOnly, fmtUSD, fmtPct, fmtNum,
 } from "./proforma";
 export { BPS_MAX, bpsToSplit } from "./bps";
+export { parseMoney } from "./money";

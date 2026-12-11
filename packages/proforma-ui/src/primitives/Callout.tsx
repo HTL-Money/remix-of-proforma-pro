@@ -9,8 +9,6 @@ export interface CalloutProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
   title?: React.ReactNode;
   /** Replaces the tone's default icon. `null` hides it. */
   icon?: React.ReactNode | null;
-  /** A button or link rendered after the text. */
-  action?: React.ReactNode;
 }
 
 const TONE: Record<CalloutTone, { box: string; icon: React.ReactNode; role?: React.AriaRole }> = {
@@ -23,7 +21,7 @@ const TONE: Record<CalloutTone, { box: string; icon: React.ReactNode; role?: Rea
 
 /** An inline notice. Plain text on a tinted surface; the colour says how urgent. */
 export const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
-  ({ tone = "info", title, icon, action, className, children, ...props }, ref) => {
+  ({ tone = "info", title, icon, className, children, ...props }, ref) => {
     const t = TONE[tone];
     const glyph = icon === undefined ? t.icon : icon;
     return (
@@ -38,7 +36,6 @@ export const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
           {title ? <p className="pf-font-semibold">{title}</p> : null}
           {children ? <div className={cn(title && "pf-mt-0.5", "pf-opacity-90")}>{children}</div> : null}
         </div>
-        {action ? <div className="pf-shrink-0 pf-self-center">{action}</div> : null}
       </div>
     );
   },

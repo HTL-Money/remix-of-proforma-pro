@@ -1,7 +1,6 @@
 import * as React from "react";
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
 import { cn } from "../cn";
-import { usePfTheme } from "../theme";
 import { Button, type ButtonProps } from "./Button";
 import {
   overlayClasses,
@@ -30,21 +29,13 @@ export interface AlertDialogContentProps extends React.ComponentPropsWithoutRef<
 export const AlertDialogContent = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Content>,
   AlertDialogContentProps
->(({ className, size = "sm", ...props }, ref) => {
-  const theme = usePfTheme();
-  return (
-    <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay className={cn("pf-root", overlayClasses)} data-pf-theme={theme}>
-        <AlertDialogPrimitive.Content
-          ref={ref}
-          className={cn(panelClasses, panelSizes[size], className)}
-          data-pf-theme={theme}
-          {...props}
-        />
-      </AlertDialogPrimitive.Overlay>
-    </AlertDialogPrimitive.Portal>
-  );
-});
+>(({ className, size = "sm", ...props }, ref) => (
+  <AlertDialogPrimitive.Portal>
+    <AlertDialogPrimitive.Overlay className={cn("pf-root", overlayClasses)}>
+      <AlertDialogPrimitive.Content ref={ref} className={cn(panelClasses, panelSizes[size], className)} {...props} />
+    </AlertDialogPrimitive.Overlay>
+  </AlertDialogPrimitive.Portal>
+));
 AlertDialogContent.displayName = "AlertDialogContent";
 
 export const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

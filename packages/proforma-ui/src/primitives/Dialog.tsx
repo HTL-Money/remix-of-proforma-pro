@@ -2,7 +2,6 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "../cn";
-import { usePfTheme } from "../theme";
 import {
   overlayClasses,
   panelBodyClasses,
@@ -22,33 +21,27 @@ export const DialogClose = DialogPrimitive.Close;
 
 export interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   size?: PanelSize;
-  /** Hide the corner close button (keep a close action in the footer then). */
-  hideClose?: boolean;
 }
 
 /**
  * The panel. Always give it a `<DialogTitle>`; Radix warns without one and
- * screen readers announce nothing. Portalled, so it carries the theme.
+ * screen readers announce nothing. Portalled to `<body>`, so the overlay
+ * carries `pf-root` with it.
  */
 export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, DialogContentProps>(
-  ({ className, children, size = "md", hideClose = false, ...props }, ref) => {
-    const theme = usePfTheme();
-    return (
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className={cn("pf-root", overlayClasses)} data-pf-theme={theme}>
-          <DialogPrimitive.Content ref={ref} className={cn(panelClasses, panelSizes[size], className)} data-pf-theme={theme} {...props}>
-            {children}
-            {hideClose ? null : (
-              <DialogPrimitive.Close className={panelCloseClasses}>
-                <X className="pf-size-4" aria-hidden="true" />
-                <span className="pf-sr-only">Close</span>
-              </DialogPrimitive.Close>
-            )}
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Overlay>
-      </DialogPrimitive.Portal>
-    );
-  },
+  ({ className, children, size = "md", ...props }, ref) => (
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className={cn("pf-root", overlayClasses)}>
+        <DialogPrimitive.Content ref={ref} className={cn(panelClasses, panelSizes[size], className)} {...props}>
+          {children}
+          <DialogPrimitive.Close className={panelCloseClasses}>
+            <X className="pf-size-4" aria-hidden="true" />
+            <span className="pf-sr-only">Close</span>
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Overlay>
+    </DialogPrimitive.Portal>
+  ),
 );
 DialogContent.displayName = "DialogContent";
 

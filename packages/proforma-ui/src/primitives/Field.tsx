@@ -24,8 +24,6 @@ export interface FieldProps {
   /** Replaces the hint, marks the control invalid, and is announced. */
   error?: React.ReactNode;
   required?: boolean;
-  /** Something small on the label row's right edge (a reset link, a unit toggle). */
-  labelAction?: React.ReactNode;
   /** Exactly one control. It receives `id`, `aria-describedby` and `aria-invalid`. */
   children: React.ReactElement;
   className?: string;
@@ -37,7 +35,7 @@ export interface FieldProps {
  * the control, the hint or error is in `aria-describedby`, and an error sets
  * `aria-invalid` so the control draws its red state.
  */
-export function Field({ label, hint, error, required, labelAction, children, className, id: idProp }: FieldProps) {
+export function Field({ label, hint, error, required, children, className, id: idProp }: FieldProps) {
   const autoId = React.useId();
   const id = idProp ?? children.props.id ?? `pf-field-${autoId}`;
   const hintId = `${id}-hint`;
@@ -53,12 +51,9 @@ export function Field({ label, hint, error, required, labelAction, children, cla
   });
   return (
     <div className={cn("pf-flex pf-flex-col pf-gap-1.5", className)}>
-      <div className="pf-flex pf-items-baseline pf-justify-between pf-gap-3">
-        <Label htmlFor={id} required={required}>
-          {label}
-        </Label>
-        {labelAction ? <span className="pf-text-xs pf-text-ink-subtle">{labelAction}</span> : null}
-      </div>
+      <Label htmlFor={id} required={required}>
+        {label}
+      </Label>
       {control}
       {error ? (
         <p id={errorId} role="alert" className="pf-text-xs pf-text-danger">

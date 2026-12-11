@@ -82,7 +82,7 @@ const ResetPassword = () => {
             <p className="text-sm text-primary-foreground/70">
               Reset links are single-use and time-limited. Request a fresh one from the sign-in page.
             </p>
-            <Button asChild className="w-full brand-accent text-accent-foreground hover:opacity-90">
+            <Button asChild className="w-full gold-accent text-accent-foreground hover:opacity-90">
               <Link to="/links">Back to sign in</Link>
             </Button>
           </div>
@@ -92,7 +92,7 @@ const ResetPassword = () => {
           <div className="text-center space-y-3">
             <h1 className="font-display font-bold text-xl" style={{ color: "hsl(var(--success))" }}>Password updated</h1>
             <p className="text-sm text-primary-foreground/70">You're signed in — go ahead and get to work.</p>
-            <Button asChild className="w-full brand-accent text-accent-foreground hover:opacity-90">
+            <Button asChild className="w-full gold-accent text-accent-foreground hover:opacity-90">
               <Link to="/links">Open Recruit Links</Link>
             </Button>
           </div>
@@ -148,7 +148,7 @@ const ResetPassword = () => {
 
               {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
 
-              <Button type="submit" disabled={!canSubmit} className="w-full brand-accent text-accent-foreground hover:opacity-90 h-11">
+              <Button type="submit" disabled={!canSubmit} className="w-full gold-accent text-accent-foreground hover:opacity-90 h-11">
                 {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
                 {busy ? "Saving…" : "Save new password"}
               </Button>

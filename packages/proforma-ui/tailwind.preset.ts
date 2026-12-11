@@ -5,8 +5,8 @@ import type { Config } from "tailwindcss";
  * a `--pf-*` custom property from `src/tokens.css`, so a host restyles the
  * components by overriding tokens, never by editing classes.
  *
- * Used twice: by this package's own config (with the `pf-` prefix) and by the
- * app's config (no prefix). Both read the same variables at runtime.
+ * Used by this package's own config (with the `pf-` prefix). A host that
+ * compiles its own Tailwind can add it as a preset to get the same names.
  */
 const c = (name: string) => `rgb(var(--pf-${name}) / <alpha-value>)`;
 
@@ -31,6 +31,10 @@ export const proformaPreset = {
       fontFamily: {
         sans: ["var(--pf-font-sans)"],
         display: ["var(--pf-font-display)"],
+      },
+      fontSize: {
+        // Eyebrows, table headers and stat labels: one step under `xs`.
+        "2xs": ["0.6875rem", { lineHeight: "1rem" }],
       },
       borderRadius: {
         sm: "var(--pf-radius-sm)",

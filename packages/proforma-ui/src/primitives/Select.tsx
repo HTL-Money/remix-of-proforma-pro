@@ -2,7 +2,6 @@ import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown } from "lucide-react";
 import { cn } from "../cn";
-import { usePfTheme } from "../theme";
 import { inputClasses, type InputSize } from "./inputClasses";
 
 export interface SelectOption {
@@ -31,12 +30,11 @@ export interface SelectProps {
 
 /**
  * A single-value select on Radix, with a flat `options` prop instead of the
- * seven-part composition. The menu is portalled, so it carries `pf-root` and
- * the current theme with it.
+ * seven-part composition. The menu is portalled, so it carries `pf-root`
+ * with it.
  */
 export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
   ({ options, placeholder = "Select…", invalid, size = "md", className, id, ...props }, ref) => {
-    const theme = usePfTheme();
     const { "aria-invalid": ariaInvalid, ...rootProps } = props;
     return (
       <SelectPrimitive.Root {...rootProps}>
@@ -63,7 +61,6 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
           <SelectPrimitive.Content
             position="popper"
             sideOffset={4}
-            data-pf-theme={theme}
             className={cn(
               "pf-root pf-z-50 pf-max-h-[var(--radix-select-content-available-height)] pf-min-w-[8rem] pf-w-[var(--radix-select-trigger-width)]",
               "pf-overflow-hidden pf-rounded-lg pf-border pf-bg-surface pf-text-ink pf-shadow-lg",

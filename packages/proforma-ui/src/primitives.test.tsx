@@ -10,8 +10,10 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
+  Disclosure,
   Field,
   Input,
+  MoneyInput,
   Segmented,
   Table,
   TableBody,
@@ -73,6 +75,49 @@ describe("Input", () => {
   });
 });
 
+describe("MoneyInput", () => {
+  it("shows the value with separators, edits as raw digits, and commits shorthand on blur", () => {
+    const onChange = vi.fn();
+    render(<MoneyInput aria-label="Volume" value={48_000_000} onChange={onChange} />);
+    const input = screen.getByLabelText("Volume") as HTMLInputElement;
+    expect(input.value).toBe("48,000,000");
+    fireEvent.focus(input);
+    expect(input.value).toBe("48000000");
+    fireEvent.change(input, { target: { value: "52m" } });
+    expect(onChange).not.toHaveBeenCalled(); // nothing mid-keystroke
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(52_000_000);
+  });
+
+  it("Enter commits, Escape cancels, and an unchanged value does not fire", () => {
+    const onChange = vi.fn();
+    render(<MoneyInput aria-label="Volume" value={1_000} onChange={onChange} />);
+    const input = screen.getByLabelText("Volume") as HTMLInputElement;
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "2k" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledWith(2_000);
+    onChange.mockClear();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "9k" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.value).toBe("1,000");
+
+    fireEvent.focus(input);
+    fireEvent.blur(input);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("zero shows as an empty field", () => {
+    render(<MoneyInput aria-label="Salary" value={0} onChange={() => {}} />);
+    expect((screen.getByLabelText("Salary") as HTMLInputElement).value).toBe("");
+  });
+});
+
 describe("Field", () => {
   it("points the label at the control and describes it with the hint", () => {
     render(
@@ -127,9 +172,9 @@ describe("Segmented", () => {
 });
 
 describe("Dialog", () => {
-  it("opens from its trigger, is labelled by its title, and carries the root's theme", () => {
+  it("opens from its trigger, is labelled by its title, and carries the root class", () => {
     render(
-      <PfRoot theme="dark">
+      <PfRoot>
         <Dialog>
           <DialogTrigger asChild>
             <Button>Send recap…</Button>
@@ -144,10 +189,30 @@ describe("Dialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Send recap…" }));
     const dialog = screen.getByRole("dialog", { name: "Send the recap" });
-    expect(dialog.getAttribute("data-pf-theme")).toBe("dark");
     expect(dialog.className).toContain("pf-root");
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("Disclosure", () => {
+  it("is a heading with a button that folds the body; the action stays outside the trigger", () => {
+    const onToggle = vi.fn();
+    render(
+      <Disclosure title="Compensation" action={<button type="button">Reset</button>} onOpenChange={onToggle}>
+        <p>Body</p>
+      </Disclosure>,
+    );
+    const trigger = screen.getByRole("button", { name: "Compensation" });
+    expect(trigger.closest("h3")).not.toBeNull();
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Body")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Reset" }));
+    expect(onToggle).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    expect(onToggle).toHaveBeenCalledWith(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Body")).toBeNull();
   });
 });
 
@@ -182,10 +247,8 @@ describe("Table and Callout", () => {
 });
 
 describe("PfRoot", () => {
-  it("scopes the reset and sets the theme attribute", () => {
-    const { container } = render(<PfRoot theme="light">x</PfRoot>);
-    const root = container.firstElementChild!;
-    expect(root.className).toContain("pf-root");
-    expect(root.getAttribute("data-pf-theme")).toBe("light");
+  it("scopes the reset", () => {
+    const { container } = render(<PfRoot>x</PfRoot>);
+    expect(container.firstElementChild!.className).toContain("pf-root");
   });
 });

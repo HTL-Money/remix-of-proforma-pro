@@ -3,8 +3,8 @@
  * alpha modifiers work (`pf-bg-primary/10` → `rgb(19 41 75 / 0.1)`).
  *
  * The hex originals live in `tokens.ts`; `tokens.test.ts` fails if this file
- * drifts from them. To restyle in a host, override on `.pf-root` after
- * importing `@htl/proforma-ui/styles.css`:
+ * drifts from them. To restyle in a host (including a dark host), override
+ * on `.pf-root` after importing `@htl/proforma-ui/styles.css`:
  *
  *   .pf-root { --pf-primary: 30 41 59; }
  */
@@ -44,34 +44,4 @@
   --pf-shadow-sm: 0 1px 2px rgb(19 41 75 / 0.06);
   --pf-shadow: 0 1px 3px rgb(19 41 75 / 0.08), 0 6px 16px -8px rgb(19 41 75 / 0.12);
   --pf-shadow-lg: 0 24px 56px -24px rgb(19 41 75 / 0.4), 0 2px 6px rgb(19 41 75 / 0.08);
-}
-
-[data-pf-theme="dark"] {
-  --pf-canvas: 11 19 34;
-  --pf-surface: 18 31 56;
-  --pf-surface-2: 26 42 72;
-  --pf-border: 42 59 92;
-  --pf-border-strong: 61 82 128;
-  --pf-ink: 242 244 248;
-  --pf-ink-muted: 183 192 209;
-  --pf-ink-subtle: 131 145 168;
-  --pf-primary: 230 236 245;
-  --pf-primary-hover: 255 255 255;
-  --pf-primary-fg: 19 41 75;
-  --pf-primary-soft: 31 51 88;
-  --pf-accent: 111 191 158;
-  --pf-accent-hover: 138 205 178;
-  --pf-accent-fg: 11 19 34;
-  --pf-accent-soft: 28 58 51;
-  --pf-mint: 111 191 158;
-  --pf-info: 141 168 209;
-  --pf-warning: 245 181 68;
-  --pf-warning-soft: 58 42 12;
-  --pf-danger: 240 138 138;
-  --pf-danger-soft: 63 20 20;
-  --pf-ring: 111 191 158;
-
-  --pf-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --pf-shadow: 0 1px 3px rgb(0 0 0 / 0.35), 0 6px 16px -8px rgb(0 0 0 / 0.5);
-  --pf-shadow-lg: 0 24px 56px -24px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.4);
 }

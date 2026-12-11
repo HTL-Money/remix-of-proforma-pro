@@ -37,17 +37,14 @@ file) and the `RecapPayload` interfaces in `recap/payload.ts` ⇔ the top of
 ## Where the UI lives
 
 `packages/proforma-ui` (`@htl/proforma-ui`, same workspace arrangement) holds
-the design tokens and the React primitives. `src/tokens.ts` is the palette
-(hex, `PF_LIGHT`/`PF_DARK`/`PF_BRAND`); `src/tokens.css` is the same palette as
-`--pf-*` RGB-channel custom properties; `tailwind.preset.ts` maps Tailwind
-colour/font/radius/shadow names onto those variables. The package compiles
-its own stylesheet (`src/styles.css`, `@config`-bound to the package's
-Tailwind config: `pf-` prefix, preflight off, a reset scoped to `.pf-root`),
-so it drops into a host without touching the host's CSS. Hosts restyle by
-overriding tokens, never classes. Every primitive lives in `src/primitives/`
-and is shown in every state on `/design` (`DesignGallery`, team-only). The
-recap email's hex `BRAND` constants in `send-recap/template.ts` are a third
-copy of the palette; `tokens.test.ts` fails if any of the three drift.
+the tokens (`src/tokens.ts` as hex, `src/tokens.css` as `--pf-*` custom
+properties), a `pf-`-prefixed Tailwind build scoped to `.pf-root`, and the
+primitives in `src/primitives/`, each shown in every state on `/design`
+(team-only, `@htl/proforma-ui/gallery`). Its README has the rules; the two
+that bite: hosts restyle by overriding tokens, never classes, and a primitive
+is added when a page needs it, not before. The recap email's hex `BRAND`
+constants in `send-recap/template.ts` are a copy of the palette a Deno
+function cannot import; `tokens.test.ts` fails if they drift.
 
 Fonts are self-hosted (`@fontsource/inter`, `@fontsource/playfair-display`,
 imported in `src/main.tsx`) because the CSP in `vercel.json` allows `style-src`
@@ -55,8 +52,9 @@ and `font-src` from `'self'` only — the old Google Fonts `<link>` was blocked
 and production rendered in system fonts for months. Don't put the link back.
 
 Until Phase 3 the app's own pages still use the shadcn-era tokens in
-`src/index.css` (`--primary`, `.brand-accent`, the glass classes…). They are
-marked LEGACY there and go away with the pages that use them; don't add uses.
+`src/index.css` (`--primary`, `.gold-accent`, the glass classes…). They are
+marked LEGACY there and go away with the pages that use them; don't add uses
+and don't rename them — the churn lands on files that are about to be deleted.
 
 There is no Deno here; `npx tsc --noEmit
 --allowImportingTsExtensions --module esnext --moduleResolution bundler

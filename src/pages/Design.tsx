@@ -1,7 +1,7 @@
-import { DesignGallery } from "@htl/proforma-ui";
+import { DesignGallery } from "@htl/proforma-ui/gallery";
 
-// Every @htl/proforma-ui primitive in every state, on the live tokens. Team
-// only (RequireAuth in App.tsx): it is a reference page, not a recruit page.
+// Team-only (behind RequireAuth in App.tsx): every proforma-ui primitive in
+// every state, on the live tokens.
 const Design = () => <DesignGallery />;
 
 export default Design;

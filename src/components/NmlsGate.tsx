@@ -109,7 +109,7 @@ export const NmlsGate = ({ onEnter, onSkip }: NmlsGateProps) => {
               3-digit BPS (200 = 2.00%) — powers your side-by-side comparison. Skip it if you're not sure.
             </p>
           </div>
-          <Button type="submit" disabled={busy} className="brand-accent text-accent-foreground hover:opacity-90 h-11 px-8 text-base">
+          <Button type="submit" disabled={busy} className="gold-accent text-accent-foreground hover:opacity-90 h-11 px-8 text-base">
             {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
             {busy ? "Looking up…" : "Continue"} {!busy && <ArrowRight className="h-4 w-4 ml-1" />}
           </Button>

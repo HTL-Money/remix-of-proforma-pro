@@ -99,7 +99,7 @@ export const ChangePasswordDialog = () => {
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" disabled={busy} onClick={() => { reset(); setOpen(false); }}>Cancel</Button>
-            <Button type="submit" disabled={!canSubmit} className="brand-accent text-accent-foreground hover:opacity-90">
+            <Button type="submit" disabled={!canSubmit} className="gold-accent text-accent-foreground hover:opacity-90">
               {busy ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <KeyRound className="h-4 w-4 mr-1" />}
               {busy ? "Updating…" : "Update password"}
             </Button>

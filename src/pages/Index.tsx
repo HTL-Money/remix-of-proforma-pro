@@ -196,7 +196,7 @@ const AddEmployeeDialog = ({ onAdd, triggerLabel = "Add Employee", open: openPro
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) reset(); }}>
       {!controlled && (
         <DialogTrigger asChild>
-          <Button size="sm" className="brand-accent text-accent-foreground hover:opacity-90">
+          <Button size="sm" className="gold-accent text-accent-foreground hover:opacity-90">
             <Plus className="h-4 w-4 mr-1" /> {triggerLabel}
           </Button>
         </DialogTrigger>
@@ -272,7 +272,7 @@ const AddEmployeeDialog = ({ onAdd, triggerLabel = "Add Employee", open: openPro
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={submit} className="brand-accent text-accent-foreground hover:opacity-90">Add</Button>
+          <Button onClick={submit} className="gold-accent text-accent-foreground hover:opacity-90">Add</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -645,7 +645,7 @@ const Index = () => {
               No
             </Button>
             <Button
-              className="brand-accent text-accent-foreground hover:opacity-90 sm:flex-1"
+              className="gold-accent text-accent-foreground hover:opacity-90 sm:flex-1"
               onClick={() => { setPayrollPromptOpen(false); setPayrollBreakdownOpen(true); }}
             >
               Yes
@@ -734,7 +734,7 @@ const Index = () => {
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 {/* Highlighted yellow by owner request — explicit amber, NOT
-                    bg-accent/brand-accent: those resolve to GREEN in light mode
+                    bg-accent/gold-accent: those resolve to GREEN in light mode
                     (the only true gold in the theme is the dark-mode accent).
                     Same size (icon) and same last-in-row placement as before. */}
                 <Button
@@ -1136,7 +1136,7 @@ const Index = () => {
                 {/* Grandiose delta box */}
                 <div
                   className="rounded-xl p-8 md:p-10 border-2 border-accent/40 text-center"
-                  style={{ background: "var(--gradient-accent)" }}
+                  style={{ background: "var(--gradient-gold)" }}
                 >
                   <p className="text-xs md:text-sm uppercase tracking-[0.2em] text-accent-foreground/90 font-bold">Your Gain at Hometown Lending</p>
                   <p className={`font-display font-bold tabular-nums mt-3 ${loCompDelta >= 0 ? "text-accent-foreground" : "text-destructive"}`} style={{ fontSize: "clamp(2.5rem, 6vw, 4.5rem)", lineHeight: 1 }}>

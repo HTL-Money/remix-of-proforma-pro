@@ -1,9 +1,8 @@
 import * as React from "react";
-import { ArrowRight, DollarSign, Mail, Percent, Search, Send, Trash2 } from "lucide-react";
+import { ArrowRight, Briefcase, Mail, Percent, Search, Send, Trash2, Users } from "lucide-react";
 import { PfRoot } from "./PfRoot";
 import { cn } from "./cn";
-import { PF_DARK, PF_LIGHT, type PfColorName } from "./tokens";
-import type { PfTheme } from "./theme";
+import { PF_PALETTE, type PfColorName } from "./tokens";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +21,6 @@ import {
   CardBody,
   CardFooter,
   CardHeader,
-  Checkbox,
   Dialog,
   DialogBody,
   DialogClose,
@@ -32,13 +30,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
+  Disclosure,
   Field,
   Input,
   Label,
+  MoneyInput,
   Segmented,
   Select,
-  Separator,
-  Skeleton,
   Spinner,
   Stat,
   Switch,
@@ -49,12 +47,6 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-  Textarea,
-  Tooltip,
 } from "./primitives";
 
 /* ------------------------------------------------------------------ */
@@ -95,6 +87,8 @@ const SWATCH_GROUPS: { title: string; names: PfColorName[] }[] = [
   { title: "Status", names: ["warning", "warning-soft", "danger", "danger-soft", "ring"] },
 ];
 
+const EYEBROW = "pf-text-2xs pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle";
+
 /* ------------------------------------------------------------------ */
 
 function Section({ id, title, lede, children }: { id: string; title: string; lede: string; children: React.ReactNode }) {
@@ -114,71 +108,47 @@ function Section({ id, title, lede, children }: { id: string; title: string; led
 function Example({ title, children, className }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <Card padding="sm" className="pf-flex pf-flex-col pf-gap-4">
-      <p className="pf-text-[11px] pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle">{title}</p>
+      <p className={EYEBROW}>{title}</p>
       <div className={cn("pf-flex pf-flex-col pf-gap-4", className)}>{children}</div>
     </Card>
   );
 }
 
-function Swatch({ name, hex }: { name: PfColorName; hex: string }) {
+function Swatch({ name }: { name: PfColorName }) {
   return (
     <li className="pf-flex pf-items-center pf-gap-3">
-      <span
-        aria-hidden="true"
-        className="pf-size-10 pf-shrink-0 pf-rounded pf-border pf-border-border"
-        style={{ background: `rgb(var(--pf-${name}))` }}
-      />
+      <span aria-hidden="true" className="pf-size-10 pf-shrink-0 pf-rounded pf-border pf-border-border" style={{ background: `rgb(var(--pf-${name}))` }} />
       <span className="pf-min-w-0">
         <span className="pf-block pf-break-all pf-font-mono pf-text-xs pf-leading-tight pf-text-ink">--pf-{name}</span>
-        <span className="pf-block pf-font-mono pf-text-[11px] pf-uppercase pf-text-ink-subtle">{hex}</span>
+        <span className="pf-block pf-font-mono pf-text-2xs pf-uppercase pf-text-ink-subtle">{PF_PALETTE[name]}</span>
       </span>
     </li>
   );
 }
 
-export interface DesignGalleryProps {
-  initialTheme?: PfTheme;
-}
-
 /**
  * Every primitive in every state, on the live tokens. Mounted at `/design`
- * in the app; a host can mount it too to see exactly what it is getting.
+ * in the app (team-only); a host can mount it too to see exactly what it is
+ * getting. Imported from `@htl/proforma-ui/gallery`, not the package root.
  */
-export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
-  const [theme, setTheme] = React.useState<PfTheme>(initialTheme);
-  const palette = theme === "dark" ? PF_DARK : PF_LIGHT;
+export function DesignGallery() {
   const [mix, setMix] = React.useState("conv");
   const [range, setRange] = React.useState("12");
   const [corr, setCorr] = React.useState(true);
   const [channel, setChannel] = React.useState<string | undefined>(undefined);
+  const [volume, setVolume] = React.useState(48_000_000);
+  const [salary, setSalary] = React.useState(0);
 
   return (
-    <PfRoot theme={theme} className="pf-min-h-screen pf-bg-canvas pf-text-ink">
+    <PfRoot className="pf-min-h-screen pf-bg-canvas pf-text-ink">
       <div className="pf-mx-auto pf-max-w-6xl pf-px-4 pf-py-8 md:pf-px-8 md:pf-py-12">
-        <header className="pf-flex pf-flex-col pf-gap-6 pf-border-b pf-border-border pf-pb-8 md:pf-flex-row md:pf-items-end md:pf-justify-between">
-          <div className="pf-flex pf-flex-col pf-gap-2">
-            <p className="pf-text-[11px] pf-font-semibold pf-uppercase pf-tracking-[0.12em] pf-text-ink-subtle">@htl/proforma-ui · v0.1</p>
-            <h1 className="pf-font-display pf-text-3xl pf-font-semibold pf-leading-tight pf-text-primary md:pf-text-4xl">ProFarmA design system</h1>
-            <p className="pf-max-w-2xl pf-text-sm pf-text-ink-muted md:pf-text-base">
-              The tokens and primitives the calculator, the recap and the recruit pages are built from. Navy for structure, one green for the
-              gain, tabular numbers, 1px borders. Hosts restyle by overriding <code className="pf-font-mono pf-text-[0.9em]">--pf-*</code> tokens.
-            </p>
-          </div>
-          <div className="pf-flex pf-items-center pf-gap-3">
-            <span id="theme-label" className="pf-text-xs pf-font-medium pf-text-ink-muted">
-              Theme
-            </span>
-            <Segmented
-              aria-labelledby="theme-label"
-              size="sm"
-              options={[
-                { value: "light", label: "Light" },
-                { value: "dark", label: "Dark" },
-              ]}
-              value={theme}
-              onValueChange={v => setTheme(v as PfTheme)}
-            />
-          </div>
+        <header className="pf-flex pf-flex-col pf-gap-2 pf-border-b pf-border-border pf-pb-8">
+          <p className={cn(EYEBROW, "pf-tracking-[0.12em]")}>@htl/proforma-ui · v0.1</p>
+          <h1 className="pf-font-display pf-text-3xl pf-font-semibold pf-leading-tight pf-text-primary md:pf-text-4xl">ProFarmA design system</h1>
+          <p className="pf-max-w-2xl pf-text-sm pf-text-ink-muted md:pf-text-base">
+            The tokens and primitives the calculator, the recap and the recruit pages are built from. Navy for structure, one green for the
+            gain, tabular numbers, 1px borders. Hosts restyle by overriding <code className="pf-font-mono pf-text-[0.9em]">--pf-*</code> tokens.
+          </p>
         </header>
 
         <div className="pf-mt-8 pf-flex pf-flex-col pf-gap-12 lg:pf-flex-row lg:pf-gap-12">
@@ -199,13 +169,13 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
 
           <main className="pf-flex pf-min-w-0 pf-flex-1 pf-flex-col pf-gap-16">
             {/* ---------------------------------------------------------- */}
-            <Section id="colour" title="Colour" lede="Hometown Lending's navy and green, a warm neutral scale, and two status colours. Every value is a CSS custom property; the hex shown is the token's current value in this theme.">
+            <Section id="colour" title="Colour" lede="Hometown Lending's navy and green, a warm neutral scale, and two status colours. Every value is a CSS custom property a host can override; the names are semantic so a dark host only has to change the values.">
               <div className="pf-flex pf-flex-col pf-gap-4">
                 {SWATCH_GROUPS.map(g => (
                   <Example key={g.title} title={g.title}>
                     <ul className="pf-grid pf-grid-cols-2 pf-gap-x-4 pf-gap-y-3 sm:pf-grid-cols-3 lg:pf-grid-cols-5">
                       {g.names.map(n => (
-                        <Swatch key={n} name={n} hex={palette[n]} />
+                        <Swatch key={n} name={n} />
                       ))}
                     </ul>
                   </Example>
@@ -229,7 +199,7 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     <p className="pf-text-base pf-text-ink">Body · 16/400 — the default on phones so inputs never zoom.</p>
                     <p className="pf-text-sm pf-text-ink-muted">Secondary · 14/400 in muted ink.</p>
                     <p className="pf-text-xs pf-text-ink-subtle">Caption · 12/400 in subtle ink.</p>
-                    <p className="pf-text-[11px] pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle">Eyebrow · 11/600 · tracked</p>
+                    <p className={EYEBROW}>Eyebrow · 11/600 · tracked</p>
                   </div>
                 </Example>
                 <Example title="Numbers">
@@ -292,14 +262,17 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
             </Section>
 
             {/* ---------------------------------------------------------- */}
-            <Section id="inputs" title="Inputs" lede="Text fields are 16px on phones so iOS never zooms, 14px on desktop. Money and counts are right-aligned. Every control takes its label from <Field>, which also wires the hint and the error for screen readers.">
+            <Section id="inputs" title="Inputs" lede="Text fields are 16px on phones so iOS never zooms, 14px on desktop. Money is right-aligned and commits on blur or Enter. Every control takes its label from <Field>, which also wires the hint and the error for screen readers.">
               <div className="pf-grid pf-gap-4 md:pf-grid-cols-2">
-                <Example title="Text">
+                <Example title="Text and money">
                   <Field label="NMLS number" hint="Digits only — e.g. 123456.">
                     <Input inputMode="numeric" placeholder="NMLS #" leading={<Search aria-hidden="true" />} />
                   </Field>
-                  <Field label="Annual volume" hint="Shorthand works: 48m, 480k.">
-                    <Input inputMode="decimal" defaultValue="48,000,000" align="right" leading="$" />
+                  <Field label="Annual volume" hint={`Shorthand works: 48m, 480k, 1.5mm. Committed: $${volume.toLocaleString("en-US")}`}>
+                    <MoneyInput value={volume} onChange={setVolume} />
+                  </Field>
+                  <Field label="Processor salary" hint="Empty shows nothing, not $0.">
+                    <MoneyInput value={salary} onChange={setSalary} placeholder="0" />
                   </Field>
                   <Field label="Current comp" error="Enter 3-digit BPS, e.g. 200.">
                     <Input inputMode="numeric" defaultValue="2.00%" align="right" trailing="bps" />
@@ -308,9 +281,9 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     <Input disabled defaultValue="Locked by admin" />
                   </Field>
                   <div className="pf-flex pf-flex-col pf-gap-2">
-                    <Input size="sm" placeholder="Small" />
-                    <Input size="md" placeholder="Medium" />
-                    <Input size="lg" placeholder="Large" leading={<Percent aria-hidden="true" />} />
+                    <Input size="sm" placeholder="Small" aria-label="Small" />
+                    <Input size="md" placeholder="Medium" aria-label="Medium" />
+                    <Input size="lg" placeholder="Large" aria-label="Large" leading={<Percent aria-hidden="true" />} />
                   </div>
                 </Example>
                 <Example title="Choice">
@@ -326,17 +299,10 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                       ]}
                     />
                   </Field>
-                  <Field label="Notes">
-                    <Textarea placeholder="Anything the recruit mentioned on the call…" />
-                  </Field>
                   <div className="pf-flex pf-flex-col pf-gap-3">
                     <div className="pf-flex pf-items-center pf-justify-between pf-gap-3">
                       <Label htmlFor="sw-corr">Include correspondent uplift</Label>
                       <Switch id="sw-corr" checked={corr} onCheckedChange={setCorr} />
-                    </div>
-                    <div className="pf-flex pf-items-center pf-justify-between pf-gap-3">
-                      <Label htmlFor="sw-sm">Small switch</Label>
-                      <Switch id="sw-sm" size="sm" defaultChecked />
                     </div>
                     <div className="pf-flex pf-items-center pf-justify-between pf-gap-3">
                       <Label htmlFor="sw-off" className="pf-text-ink-subtle">
@@ -345,31 +311,6 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                       <Switch id="sw-off" disabled />
                     </div>
                   </div>
-                  <Separator />
-                  <div className="pf-flex pf-flex-col pf-gap-3">
-                    <div className="pf-flex pf-items-center pf-gap-2">
-                      <Checkbox id="cb-1" defaultChecked />
-                      <Label htmlFor="cb-1" className="pf-font-normal">
-                        Email me a copy
-                      </Label>
-                    </div>
-                    <div className="pf-flex pf-items-center pf-gap-2">
-                      <Checkbox id="cb-2" checked="indeterminate" />
-                      <Label htmlFor="cb-2" className="pf-font-normal">
-                        Some of the team selected
-                      </Label>
-                    </div>
-                    <div className="pf-flex pf-items-center pf-gap-2">
-                      <Checkbox id="cb-3" disabled />
-                      <Label htmlFor="cb-3" className="pf-font-normal pf-text-ink-subtle">
-                        Disabled
-                      </Label>
-                    </div>
-                  </div>
-                </Example>
-              </div>
-              <div className="pf-grid pf-gap-4 md:pf-grid-cols-2">
-                <Example title="Segmented">
                   <div className="pf-flex pf-flex-col pf-gap-2">
                     <span id="mix-label" className="pf-text-sm pf-font-medium">
                       Loan mix preset
@@ -405,32 +346,11 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     />
                   </div>
                 </Example>
-                <Example title="Tabs">
-                  <Tabs defaultValue="prod">
-                    <TabsList>
-                      <TabsTrigger value="prod">Production</TabsTrigger>
-                      <TabsTrigger value="comp">Compensation</TabsTrigger>
-                      <TabsTrigger value="team">Team</TabsTrigger>
-                      <TabsTrigger value="off" disabled>
-                        Archived
-                      </TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="prod">
-                      <p className="pf-text-sm pf-text-ink-muted">Trailing twelve months from RETR, annualized.</p>
-                    </TabsContent>
-                    <TabsContent value="comp">
-                      <p className="pf-text-sm pf-text-ink-muted">Split tier, override, and the per-bucket comp.</p>
-                    </TabsContent>
-                    <TabsContent value="team">
-                      <p className="pf-text-sm pf-text-ink-muted">Processors and assistants, with payroll.</p>
-                    </TabsContent>
-                  </Tabs>
-                </Example>
               </div>
             </Section>
 
             {/* ---------------------------------------------------------- */}
-            <Section id="feedback" title="Feedback" lede="Badges name a state, callouts explain one. Danger callouts announce themselves; the rest wait their turn.">
+            <Section id="feedback" title="Feedback" lede="Badges name a state, callouts explain one. Danger callouts announce themselves; the rest wait their turn. Toasts are the host's: the package never pops one.">
               <div className="pf-grid pf-gap-4 md:pf-grid-cols-2">
                 <Example title="Badges">
                   <div className="pf-flex pf-flex-wrap pf-gap-2">
@@ -441,33 +361,6 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     <Badge tone="warning">Consent expiring</Badge>
                     <Badge tone="danger">Unsubscribed</Badge>
                   </div>
-                  <div className="pf-flex pf-flex-wrap pf-gap-2">
-                    <Badge variant="solid">Draft</Badge>
-                    <Badge variant="solid" tone="primary">
-                      Target
-                    </Badge>
-                    <Badge variant="solid" tone="accent">
-                      Signed
-                    </Badge>
-                    <Badge variant="solid" tone="warning">
-                      Expiring
-                    </Badge>
-                    <Badge variant="solid" tone="danger">
-                      Suppressed
-                    </Badge>
-                  </div>
-                  <div className="pf-flex pf-flex-wrap pf-gap-2">
-                    <Badge variant="outline">Draft</Badge>
-                    <Badge variant="outline" tone="primary">
-                      Tier 3
-                    </Badge>
-                    <Badge variant="outline" tone="accent" size="sm">
-                      HTL5 claimed
-                    </Badge>
-                    <Badge variant="outline" tone="danger" size="sm">
-                      Bounced
-                    </Badge>
-                  </div>
                 </Example>
                 <Example title="Loading">
                   <div className="pf-flex pf-items-center pf-gap-4">
@@ -476,15 +369,6 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     <Spinner size="lg" />
                     <span className="pf-text-sm pf-text-ink-muted">Looking up NMLS 123456…</span>
                   </div>
-                  <div className="pf-flex pf-flex-col pf-gap-3">
-                    <Skeleton className="pf-h-4 pf-w-1/3" />
-                    <Skeleton className="pf-h-8 pf-w-2/3" />
-                    <div className="pf-grid pf-grid-cols-3 pf-gap-3">
-                      <Skeleton className="pf-h-16" />
-                      <Skeleton className="pf-h-16" />
-                      <Skeleton className="pf-h-16" />
-                    </div>
-                  </div>
                 </Example>
               </div>
               <Example title="Callouts">
@@ -492,7 +376,7 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                   Supabase isn't configured, so nothing you enter is saved to the team.
                 </Callout>
                 <Callout tone="success">Recap sent to the recruit. A copy is in Sent emails.</Callout>
-                <Callout tone="warning" title="Broker cap" action={<Button size="sm" variant="secondary">Undo</Button>}>
+                <Callout tone="warning" title="Broker cap">
                   Broker comp is capped at 2.75%; the value was clamped.
                 </Callout>
                 <Callout tone="danger" title="Lookup failed">
@@ -509,12 +393,11 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
               <Example title="Stats">
                 <div className="pf-grid pf-grid-cols-2 pf-gap-6 md:pf-grid-cols-4">
                   <Stat label="Annual volume" value="$48.0M" sub="Trailing 12 months" />
-                  <Stat label="Units" value="160" delta={{ value: "+12 vs prior", tone: "up" }} />
-                  <Stat label="Avg loan" value="$300k" delta={{ value: "−$4k", tone: "down" }} />
-                  <Stat label="Pull-through" value="72%" delta={{ value: "No change", tone: "flat" }} />
+                  <Stat label="Units" value="160" />
+                  <Stat label="Avg loan" value="$300k" />
+                  <Stat label="Pull-through" value="72%" sub="Apps to funded" />
                 </div>
-                <Separator />
-                <div className="pf-flex pf-flex-wrap pf-items-end pf-justify-between pf-gap-6">
+                <div className="pf-flex pf-flex-wrap pf-items-end pf-justify-between pf-gap-6 pf-border-t pf-border-border pf-pt-4">
                   <Stat size="lg" emphasis label="More per year at Hometown" value="+$192,000" sub="Same volume, 225 bps vs 185" />
                   <Stat size="lg" align="right" label="Annual comp at HTL" value="$1,080,000" />
                 </div>
@@ -555,8 +438,8 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                   </TableFoot>
                 </Table>
               </Example>
-              <Example title="Compact table with a selected row">
-                <Table density="compact">
+              <Example title="Tiers with the current row selected">
+                <Table>
                   <TableHead>
                     <TableRow>
                       <TableHeader>Annual volume</TableHeader>
@@ -573,7 +456,7 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                           {t.lo}
                         </TableCell>
                         <TableCell numeric>{t.htl}</TableCell>
-                        <TableCell className="pf-text-right">{t.current ? <Badge tone="primary" size="sm">Current tier</Badge> : null}</TableCell>
+                        <TableCell className="pf-text-right">{t.current ? <Badge tone="primary">Current tier</Badge> : null}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -582,8 +465,8 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
             </Section>
 
             {/* ---------------------------------------------------------- */}
-            <Section id="overlays" title="Overlays" lede="Dialogs for forms, alert dialogs for the irreversible, tooltips for hints that are nice to have. All three are portalled and carry the theme with them.">
-              <Example title="Dialog · AlertDialog · Tooltip">
+            <Section id="overlays" title="Overlays" lede="Dialogs for forms, alert dialogs for the irreversible. Both are portalled to the body and carry the package's root class with them.">
+              <Example title="Dialog · AlertDialog">
                 <div className="pf-flex pf-flex-wrap pf-items-center pf-gap-3">
                   <Dialog>
                     <DialogTrigger asChild>
@@ -600,8 +483,8 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                         <Field label="Recruit's email" required>
                           <Input type="email" placeholder="name@example.com" leading={<Mail aria-hidden="true" />} />
                         </Field>
-                        <Field label="Note" hint="Optional. Appears above the ledger.">
-                          <Textarea rows={2} placeholder="Great talking today…" />
+                        <Field label="Recruit's name" hint="As it should appear in the greeting.">
+                          <Input placeholder="Jane Example" />
                         </Field>
                       </DialogBody>
                       <DialogFooter>
@@ -635,18 +518,12 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-
-                  <Tooltip content="Basis points: 100 bps = 1.00% of loan volume.">
-                    <Button variant="ghost" size="icon" aria-label="What are BPS?">
-                      <DollarSign aria-hidden="true" />
-                    </Button>
-                  </Tooltip>
                 </div>
               </Example>
             </Section>
 
             {/* ---------------------------------------------------------- */}
-            <Section id="cards" title="Cards" lede="One surface, one border, one shadow. The navy card is reserved for the comparison hero so it stays the only dark thing on the page.">
+            <Section id="cards" title="Cards" lede="One surface, one border, one shadow. Sections that fold are a Disclosure; the navy card is reserved for the comparison hero so it stays the only dark thing on the page.">
               <div className="pf-grid pf-gap-4 md:pf-grid-cols-2">
                 <Card>
                   <CardHeader eyebrow="Production" title="Trailing 12 months" description="From RETR, annualized." action={<Badge tone="accent">Live</Badge>} />
@@ -674,6 +551,24 @@ export function DesignGallery({ initialTheme = "light" }: DesignGalleryProps) {
                     </div>
                   </CardBody>
                 </Card>
+                <Disclosure
+                  icon={<Briefcase />}
+                  title="Compensation"
+                  description="Per-bucket comp and the split tier."
+                  action={<Badge tone="primary">Tier 3</Badge>}
+                >
+                  <div className="pf-grid pf-grid-cols-2 pf-gap-4">
+                    <Field label="Conventional" hint="BPS">
+                      <Input inputMode="numeric" defaultValue="225" align="right" />
+                    </Field>
+                    <Field label="Government" hint="BPS">
+                      <Input inputMode="numeric" defaultValue="250" align="right" />
+                    </Field>
+                  </div>
+                </Disclosure>
+                <Disclosure icon={<Users />} title="Team" description="Starts folded. The switch up here never toggles the fold." defaultOpen={false} action={<Switch aria-label="Include payroll" defaultChecked />}>
+                  <p className="pf-text-sm pf-text-ink-muted">Processors and assistants, with salary and per-file bonuses.</p>
+                </Disclosure>
                 <Card variant="primary" className="md:pf-col-span-2">
                   <CardHeader eyebrow="At your current volume" title="Hometown Lending's split pays $192,000 more per year." description="Same $48M, 225 bps instead of 185. Figures are projections, not an offer." />
                   <CardBody>
