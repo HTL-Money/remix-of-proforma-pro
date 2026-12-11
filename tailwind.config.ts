@@ -1,9 +1,10 @@
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
+import { proformaPreset } from "@htl/proforma-ui/tailwind.preset";
 
 export default {
   darkMode: ["class"],
-  content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
     container: {
@@ -18,19 +19,15 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['"Playfair Display"', 'Georgia', 'serif'],
       },
-      // LEGACY until Phase 3: the app's theme then comes from
-      // @htl/proforma-ui/tailwind.preset and these shadcn-era entries go.
-      backgroundImage: {
-        'gradient-hero': 'var(--gradient-hero)',
-        'gradient-gold': 'var(--gradient-gold)',
-        'gradient-card': 'var(--gradient-card)',
-      },
-      boxShadow: {
-        elegant: 'var(--shadow-elegant)',
-        soft: 'var(--shadow-soft)',
-        gold: 'var(--shadow-gold)',
-      },
+      fontSize: proformaPreset.theme.extend.fontSize,
       colors: {
+        // The ProFarmA palette for the app's own pages: `bg-pf-canvas`,
+        // `text-pf-ink-muted`, `border-pf-border`, `bg-pf-primary`… They read
+        // the same `--pf-*` variables the package's prefixed classes do, so
+        // a page and the components inside it never disagree on a colour.
+        pf: proformaPreset.theme.extend.colors,
+        // shadcn's token set, still read by the pieces the host keeps:
+        // toast, sonner, tooltip and the mobile nav sheet.
         success: {
           DEFAULT: 'hsl(var(--success))',
           foreground: 'hsl(var(--success-foreground))',

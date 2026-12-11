@@ -7,3 +7,7 @@ export { MIX_KEYS, allocateMix, mixTotal, effectiveMixPct } from "./allocateMix"
 export { corrUplift, corrUpliftFor, isCorrActive } from "./corrUplift";
 export type { NmlsEntry, EntryAction, EntryOutcome } from "./resumeOrOverwrite";
 export { resumeOrOverwrite } from "./resumeOrOverwrite";
+export type { Ledger, LedgerRow, LedgerKey, LedgerFormat } from "./ledger";
+export { buildLedger, effectiveBps } from "./ledger";
+export type { EmployeeCost } from "./employees";
+export { newEmployee, employeeAnnualCost } from "./employees";

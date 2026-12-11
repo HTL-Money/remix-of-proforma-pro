@@ -1,6 +1,6 @@
 // The one full recap-send pipeline, shared by every surface that emails a
-// recruit their pro forma: the public "Email me this recap" dialog
-// (PublicRecapCta) and the team's "Send It Now" action on /links. Extracted
+// recruit their pro forma: the calculator's send card (Index.tsx →
+// SendRecapCard) and the team's "Send it now" action on /links. Extracted
 // so the artifact set (ceiling visual, Word report, Gamma deck) and its
 // best-effort semantics can never drift between the two.
 import { ModelState, Calc } from "@/lib/proforma";

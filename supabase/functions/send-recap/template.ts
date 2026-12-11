@@ -69,12 +69,12 @@ const esc = (s: string) =>
 // function cannot import from the package; tokens.test.ts fails if the two
 // drift. Change them there first.
 const NAVY = "#13294B";
-const GREEN = "#4F8F77";
+const GREEN = "#3F7D63";
 const MINT = "#6FBF9E";
 // Grayscale palette for the "current platform" side
 const GRAY_BG = "#f2f2f2";
 const GRAY_DARK = "#4a4a4a";
-const GRAY_MID = "#7a7a7a";
+const GRAY_MID = "#6b6b6b";
 
 export const BRANDING_LINE = "Hometown Lending: Your True Value Awaits.";
 

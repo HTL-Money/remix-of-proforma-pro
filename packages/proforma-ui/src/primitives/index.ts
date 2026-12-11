@@ -49,3 +49,4 @@ export {
   type TableCellProps,
 } from "./Table";
 export { Callout, type CalloutProps, type CalloutTone } from "./Callout";
+export { Menu, type MenuProps, type MenuItem } from "./Menu";

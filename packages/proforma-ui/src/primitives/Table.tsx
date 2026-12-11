@@ -9,13 +9,37 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 /**
  * The ledger. Numbers right-aligned in tabular figures (`numeric`), a hairline
  * between rows, no zebra striping, no vertical rules. Wraps itself in a
- * horizontal scroller so a six-column table survives a phone.
+ * horizontal scroller, with a scroll shadow on whichever edge has more table
+ * past it, so a six-column table survives a phone and says so.
  */
-export const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, wrapperClassName, ...props }, ref) => (
-  <div className={cn("pf-w-full pf-overflow-x-auto", wrapperClassName)}>
-    <table ref={ref} className={cn("pf-w-full pf-caption-bottom pf-text-sm pf-text-ink", className)} {...props} />
-  </div>
-));
+export const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, wrapperClassName, ...props }, ref) => {
+  const wrap = React.useRef<HTMLDivElement>(null);
+  // A region that actually scrolls has to be reachable from the keyboard
+  // (WCAG 2.1.1); one that does not should not be an extra tab stop.
+  const [scrolls, setScrolls] = React.useState(false);
+  React.useEffect(() => {
+    const el = wrap.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div
+      ref={wrap}
+      tabIndex={scrolls ? 0 : undefined}
+      className={cn(
+        "pf-scroll-x pf-w-full pf-overflow-x-auto pf-rounded-sm pf-outline-none focus-visible:pf-ring-2 focus-visible:pf-ring-ring focus-visible:pf-ring-offset-2 focus-visible:pf-ring-offset-surface",
+        wrapperClassName,
+      )}
+    >
+      <table ref={ref} className={cn("pf-w-full pf-caption-bottom pf-text-sm pf-text-ink", className)} {...props} />
+    </div>
+  );
+});
 Table.displayName = "Table";
 
 export const TableHead = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(

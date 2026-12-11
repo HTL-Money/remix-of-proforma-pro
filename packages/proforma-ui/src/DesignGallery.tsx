@@ -1,8 +1,10 @@
 import * as React from "react";
 import { ArrowRight, Briefcase, Mail, Percent, Search, Send, Trash2, Users } from "lucide-react";
+import { defaultState } from "@htl/proforma-core";
 import { PfRoot } from "./PfRoot";
 import { cn } from "./cn";
 import { PF_PALETTE, type PfColorName } from "./tokens";
+import { NmlsGate, ProFormaCalculator, useProForma, type CalculatorMode } from "./calculator";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,7 +80,16 @@ const SECTIONS = [
   ["data", "Data"],
   ["overlays", "Overlays"],
   ["cards", "Cards"],
+  ["calculator", "Calculator"],
 ] as const;
+
+const MODES: { value: CalculatorMode; label: string }[] = [
+  { value: "recruit", label: "Recruit" },
+  { value: "lo", label: "Loan officer" },
+  { value: "admin", label: "Admin" },
+];
+
+const wait = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
 
 const SWATCH_GROUPS: { title: string; names: PfColorName[] }[] = [
   { title: "Surfaces", names: ["canvas", "surface", "surface-2", "border", "border-strong"] },
@@ -111,6 +122,36 @@ function Example({ title, children, className }: { title: string; children: Reac
       <p className={EYEBROW}>{title}</p>
       <div className={cn("pf-flex pf-flex-col pf-gap-4", className)}>{children}</div>
     </Card>
+  );
+}
+
+/** The calculator on a fictional LO, in each mode. Network calls are stubs. */
+function CalculatorDemo() {
+  const proforma = useProForma(() => ({ ...defaultState(), recruitName: "Jordan Smith", nmls: "123456", annualVolume: 48_000_000, annualFiles: 160, currentSplit: 1.85 }));
+  const [mode, setMode] = React.useState<CalculatorMode>("recruit");
+  const [pulling, setPulling] = React.useState(false);
+  const onPull = async () => {
+    setPulling(true);
+    await wait(900);
+    setPulling(false);
+  };
+  return (
+    <div className="pf-flex pf-flex-col pf-gap-4">
+      <div className="pf-flex pf-flex-wrap pf-items-center pf-gap-3">
+        <span id="calc-mode" className="pf-text-sm pf-text-ink-muted">
+          Mode
+        </span>
+        <Segmented aria-labelledby="calc-mode" size="sm" value={mode} onValueChange={v => setMode(v as CalculatorMode)} options={MODES} />
+      </div>
+      <ProFormaCalculator
+        proforma={proforma}
+        mode={mode}
+        onPull={onPull}
+        pulling={pulling}
+        resultsBar={false}
+        send={mode === "recruit" ? { onSend: () => wait(900), bookingUrl: "#calculator", bookingLabel: "Book a call" } : undefined}
+      />
+    </div>
   );
 }
 
@@ -167,7 +208,8 @@ export function DesignGallery() {
             </ul>
           </nav>
 
-          <main className="pf-flex pf-min-w-0 pf-flex-1 pf-flex-col pf-gap-16">
+          {/* Not a <main>: the host's shell supplies the landmark. */}
+          <div className="pf-flex pf-min-w-0 pf-flex-1 pf-flex-col pf-gap-16">
             {/* ---------------------------------------------------------- */}
             <Section id="colour" title="Colour" lede="Hometown Lending's navy and green, a warm neutral scale, and two status colours. Every value is a CSS custom property a host can override; the names are semantic so a dark host only has to change the values.">
               <div className="pf-flex pf-flex-col pf-gap-4">
@@ -445,7 +487,9 @@ export function DesignGallery() {
                       <TableHeader>Annual volume</TableHeader>
                       <TableHeader numeric>LO split</TableHeader>
                       <TableHeader numeric>HTL split</TableHeader>
-                      <TableHeader />
+                      <TableHeader>
+                        <span className="pf-sr-only">Status</span>
+                      </TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -582,7 +626,17 @@ export function DesignGallery() {
                 </Card>
               </div>
             </Section>
-          </main>
+
+            {/* ---------------------------------------------------------- */}
+            <Section id="calculator" title="Calculator" lede="The whole thing, composed from the pieces above: production on the left, the comparison on the right (sticky on a desktop), the team and the buckets under. A recruit gets the send card; an admin gets the split override. The gate is what a recruit sees first.">
+              <Example title="NMLS gate · inline">
+                <NmlsGate fullScreen={false} onSubmit={() => undefined} onSkip={() => undefined} className="pf-rounded-lg" />
+              </Example>
+              <Example title="Calculator · every mode">
+                <CalculatorDemo />
+              </Example>
+            </Section>
+          </div>
         </div>
 
         <footer className="pf-mt-16 pf-border-t pf-border-border pf-pt-6 pf-text-xs pf-text-ink-subtle">

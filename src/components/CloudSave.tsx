@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Cloud, Download, Loader2, Mail, Save, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Cloud, Download, Mail, Save, Trash2 } from "lucide-react";
+import {
+  Badge, Button, Callout, Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Field, Input, Spinner, Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+} from "@htl/proforma-ui";
 import { toast } from "@/hooks/use-toast";
 import { ModelState, calculate } from "@/lib/proforma";
 import { supabase } from "@/lib/supabaseClient";
@@ -196,63 +196,63 @@ export const CloudSave = ({ state, onLoad }: CloudSaveProps) => {
     }
   };
 
+  const isResend = pendingRecap?.source === "resend";
+
   return (
     <div className="flex items-center gap-2">
       {currentName && (
-        <span className="hidden md:inline-flex items-center rounded-full border border-accent/40 px-3 py-1 text-xs text-primary-foreground/85">
-          <Cloud className="h-3 w-3 mr-1.5 text-accent" />{currentName}
-        </span>
+        <Badge tone="neutral" className="hidden max-w-[14rem] md:inline-flex" title={currentName}>
+          <Cloud className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="min-w-0 truncate">{currentName}</span>
+        </Badge>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger asChild>
-          <Button
-            variant="outline"
-            size="icon"
-            aria-label="Cloud saves"
-            title="Cloud saves"
-            className="bg-transparent border-accent/40 text-primary-foreground hover:bg-accent hover:text-accent-foreground rounded-full"
-          >
-            <Cloud className="h-4 w-4" />
+          <Button variant="secondary" size="sm">
+            <Cloud aria-hidden="true" /> Cloud save
           </Button>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent size="lg">
           <DialogHeader>
             <DialogTitle>
-              {step === "confirm" ? (pendingRecap?.source === "resend" ? "Resend the Recap" : "Saved — Send the Recap?") : "Cloud Saves"}
+              {step === "confirm" ? (isResend ? "Resend the recap" : "Saved — send the recap?") : "Cloud saves"}
             </DialogTitle>
+            <DialogDescription>
+              {!supabase ? (
+                <>Supabase isn't configured. Copy <code>.env.example</code> to <code>.env</code>, add your project URL and anon key, then restart the app.</>
+              ) : step === "confirm" ? (
+                "Check where the recap should go before it sends."
+              ) : (
+                "Save this pro forma for the team, or load one that is already saved."
+              )}
+            </DialogDescription>
           </DialogHeader>
-          {!supabase ? (
-            <p className="text-sm text-muted-foreground py-2">
-              Supabase isn't configured. Copy <code>.env.example</code> to <code>.env</code>, add your project URL and anon key, then restart the app.
-            </p>
-          ) : step === "confirm" ? (
-            <div className="space-y-4 py-2">
-              <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm">
-                <CheckCircle2 className="h-4 w-4 mt-0.5 text-success shrink-0" />
-                <span>
+          {!supabase ? null : step === "confirm" ? (
+            <>
+              <DialogBody className="flex flex-col gap-4">
+                <Callout tone="success">
                   <span className="font-medium">“{pendingRecap?.name ?? "Untitled Pro Forma"}”</span>
-                  {pendingRecap?.source === "resend"
+                  {isResend
                     ? " — re-sending the saved copy from the cloud. Your current inputs aren't affected."
                     : " is saved — a copy is stored in the database."}
-                </span>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="recap-email">Email the full recap to</Label>
-                <Input
-                  id="recap-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  value={recapEmail}
-                  onChange={e => setRecapEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  onKeyDown={e => { if (e.key === "Enter") handleSendRecap(); }}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Verify this address — the recap goes here. If it isn't right, type the email it should be sent to.
-                </p>
-              </div>
-              <div className="flex justify-end gap-2">
+                </Callout>
+                <Field
+                  label="Email the full recap to"
+                  hint="Verify this address — the recap goes here. If it isn't right, type the email it should be sent to."
+                >
+                  <Input
+                    id="recap-email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    value={recapEmail}
+                    onChange={e => setRecapEmail(e.target.value)}
+                    placeholder="name@example.com"
+                    onKeyDown={e => { if (e.key === "Enter") handleSendRecap(); }}
+                  />
+                </Field>
+              </DialogBody>
+              <DialogFooter>
                 <Button
                   variant="ghost"
                   disabled={sending}
@@ -263,79 +263,101 @@ export const CloudSave = ({ state, onLoad }: CloudSaveProps) => {
                     if (!wasResend) setOpen(false); // resend: back to the list
                   }}
                 >
-                  {pendingRecap?.source === "resend" ? "Back" : "Skip"}
+                  {isResend ? "Back" : "Skip"}
                 </Button>
-                <Button onClick={handleSendRecap} disabled={sending} className="gold-accent text-accent-foreground hover:opacity-90">
-                  {sending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Mail className="h-4 w-4 mr-1" />}
-                  {sending ? "Sending…" : "Send Recap"}
+                <Button variant="accent" loading={sending} onClick={handleSendRecap}>
+                  {sending ? null : <Mail aria-hidden="true" />}
+                  {sending ? "Sending…" : "Send recap"}
                 </Button>
-              </div>
-            </div>
+              </DialogFooter>
+            </>
           ) : (
-            <div className="space-y-5 py-2">
-              <div className="space-y-2">
-                <Label className="text-xs">Name</Label>
-                <div className="flex gap-2">
+            <DialogBody className="flex flex-col gap-6">
+              <div className="flex flex-col gap-3">
+                <Field
+                  label="Name"
+                  hint={currentName ? <>Currently loaded: <span className="font-medium text-pf-ink">{currentName}</span></> : undefined}
+                >
                   <Input value={saveName} onChange={e => setSaveName(e.target.value)} placeholder="e.g. Jane Smith — 90% split" />
+                </Field>
+                <div className="flex flex-wrap justify-end gap-2">
                   {currentId && (
-                    <Button onClick={handleUpdate} disabled={busy} className="gold-accent text-accent-foreground hover:opacity-90 shrink-0">
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} Update
+                    <Button variant="accent" loading={busy} onClick={handleUpdate}>
+                      {busy ? null : <Save aria-hidden="true" />} Update
                     </Button>
                   )}
-                  <Button onClick={handleSaveNew} disabled={busy} variant={currentId ? "outline" : "default"} className={currentId ? "shrink-0" : "gold-accent text-accent-foreground hover:opacity-90 shrink-0"}>
-                    {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4 mr-1" />} {currentId ? "Save as New" : "Save"}
+                  <Button variant={currentId ? "secondary" : "accent"} loading={busy} onClick={handleSaveNew}>
+                    {busy ? null : <Save aria-hidden="true" />} {currentId ? "Save as new" : "Save"}
                   </Button>
                 </div>
-                {currentName && <p className="text-xs text-muted-foreground">Currently loaded: <span className="font-medium text-foreground">{currentName}</span></p>}
               </div>
 
-              <div className="space-y-2">
-                <Label className="text-xs">Saved Pro Formas</Label>
+              <section className="flex flex-col gap-2">
+                <h3 className="text-2xs font-semibold uppercase tracking-[0.12em] text-pf-ink-subtle">Saved pro formas</h3>
                 {listLoading ? (
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground py-4 justify-center">
-                    <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+                  <div className="flex justify-center py-6">
+                    <Spinner label="Loading cloud saves" />
                   </div>
                 ) : items.length === 0 ? (
-                  <div className="rounded-md border border-dashed border-border bg-secondary/30 px-4 py-6 text-sm text-muted-foreground text-center">
-                    Nothing saved yet. Name this pro forma and click <span className="font-medium text-foreground">Save</span>.
-                  </div>
+                  <p className="rounded-lg border border-dashed border-pf-border px-4 py-6 text-center text-sm text-pf-ink-muted">
+                    Nothing saved yet. Name this pro forma and click <span className="font-medium text-pf-ink">Save</span>.
+                  </p>
                 ) : (
-                  <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
-                    {items.map(item => (
-                      <div key={item.id} className={`flex items-center gap-2 rounded-md border px-3 py-2 ${item.id === currentId ? "border-accent/60 bg-accent/10" : "border-border bg-secondary/30"}`}>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">{item.name}</p>
-                          <p className="text-[11px] text-muted-foreground">Updated {new Date(item.updated_at).toLocaleString()}</p>
-                        </div>
-                        <Button variant="outline" size="sm" disabled={busy} onClick={() => handleLoad(item)}>
-                          <Download className="h-3.5 w-3.5 mr-1" /> Load
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          disabled={busy}
-                          onClick={() => handleResend(item)}
-                          aria-label={`Resend recap for ${item.name}`}
-                          title="Resend recap"
-                          className="shrink-0"
-                        >
-                          <Mail className="h-4 w-4" />
-                        </Button>
-                        {deleteArmId === item.id ? (
-                          <Button variant="destructive" size="sm" disabled={busy} onClick={() => handleDelete(item)}>
-                            Confirm
-                          </Button>
-                        ) : (
-                          <Button variant="ghost" size="icon" disabled={busy} onClick={() => setDeleteArmId(item.id)} className="text-destructive hover:bg-destructive/10 shrink-0">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                  </div>
+                  <Table wrapperClassName="max-h-72 overflow-y-auto">
+                    <TableHead>
+                      <TableRow>
+                        <TableHeader>Name</TableHeader>
+                        <TableHeader numeric>Updated</TableHeader>
+                        <TableHeader><span className="sr-only">Actions</span></TableHeader>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {items.map(item => (
+                        <TableRow key={item.id} selected={item.id === currentId}>
+                          <TableCell>
+                            <span className="block max-w-[14rem] truncate font-medium" title={item.name}>{item.name}</span>
+                          </TableCell>
+                          <TableCell numeric className="text-xs text-pf-ink-muted">{new Date(item.updated_at).toLocaleString()}</TableCell>
+                          <TableCell>
+                            <div className="flex justify-end gap-1">
+                              <Button variant="secondary" size="sm" disabled={busy} onClick={() => handleLoad(item)}>
+                                <Download aria-hidden="true" /> Load
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                disabled={busy}
+                                onClick={() => handleResend(item)}
+                                aria-label={`Resend recap for ${item.name}`}
+                                title="Resend recap"
+                              >
+                                <Mail aria-hidden="true" />
+                              </Button>
+                              {deleteArmId === item.id ? (
+                                <Button variant="danger" size="sm" disabled={busy} onClick={() => handleDelete(item)}>
+                                  Confirm
+                                </Button>
+                              ) : (
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={busy}
+                                  onClick={() => setDeleteArmId(item.id)}
+                                  aria-label={`Delete ${item.name}`}
+                                  title="Delete"
+                                >
+                                  <Trash2 className="text-pf-danger" aria-hidden="true" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
                 )}
-              </div>
-            </div>
+              </section>
+            </DialogBody>
           )}
         </DialogContent>
       </Dialog>

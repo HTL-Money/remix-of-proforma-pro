@@ -28,7 +28,7 @@ const queryClient = new QueryClient();
 const RequireAuth = ({ children }: { children: React.ReactNode }) => {
   const { authRequired, loading, user } = useAuth();
   if (!authRequired) return <>{children}</>;
-  if (loading) return <div className="min-h-screen hero-bg" />;
+  if (loading) return <div className="min-h-screen bg-pf-canvas" />;
   if (!user) return <LoginGate />;
   return <>{children}</>;
 };
@@ -38,7 +38,7 @@ const RequireAuth = ({ children }: { children: React.ReactNode }) => {
 // (is_admin() RLS), so this redirect is UX, not the security boundary.
 const RequireAdmin = ({ children }: { children: React.ReactNode }) => {
   const { isAdmin } = useAuth();
-  if (isAdmin === null) return <div className="min-h-screen hero-bg" />; // still resolving — don't bounce an admin
+  if (isAdmin === null) return <div className="min-h-screen bg-pf-canvas" />; // still resolving — don't bounce an admin
   if (!isAdmin) return <Navigate to="/links" replace />;
   return <>{children}</>;
 };
@@ -53,11 +53,11 @@ const Home = () => {
   // ?ref= is a recruit PURL — always land it on the calculator (even for a
   // signed-in team member) so the referral flow is deterministic.
   if (params.get("nmls") != null || params.get("ref") != null) return <Navigate to={`/calculator?${params.toString()}`} replace />;
-  if (authRequired && loading) return <div className="min-h-screen hero-bg" />;
+  if (authRequired && loading) return <div className="min-h-screen bg-pf-canvas" />;
   if (authRequired && !user) return <Index />;
   // The dashboard reads admin-gated tables (targets, recap_emails), so a
   // signed-in LO's home is their own workspace instead.
-  if (isAdmin === null) return <div className="min-h-screen hero-bg" />;
+  if (isAdmin === null) return <div className="min-h-screen bg-pf-canvas" />;
   if (!isAdmin) return <Navigate to="/links" replace />;
   return <Dashboard />;
 };

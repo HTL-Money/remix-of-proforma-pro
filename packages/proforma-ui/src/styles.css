@@ -106,4 +106,32 @@
 }
 
 @tailwind components;
+
+@layer components {
+  /* Scroll shadows for a sideways-scrolling wrapper (the Table). Two
+     surface-coloured covers scroll with the content (`local`) and slide off
+     two fixed shadows (`scroll`), so an edge is shaded only while there is
+     more table past it. Pure CSS; nothing to measure or resize. Assumes the
+     surface colour behind it, i.e. a Card. */
+  .pf-scroll-x {
+    background-image:
+      linear-gradient(90deg, rgb(var(--pf-surface)) 30%, rgb(var(--pf-surface) / 0)),
+      linear-gradient(270deg, rgb(var(--pf-surface)) 30%, rgb(var(--pf-surface) / 0)),
+      radial-gradient(farthest-side at 0 50%, rgb(var(--pf-ink) / 0.14), rgb(var(--pf-ink) / 0)),
+      radial-gradient(farthest-side at 100% 50%, rgb(var(--pf-ink) / 0.14), rgb(var(--pf-ink) / 0));
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-size:
+      2.5rem 100%,
+      2.5rem 100%,
+      0.875rem 100%,
+      0.875rem 100%;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll, scroll;
+  }
+}
+
 @tailwind utilities;

@@ -1,8 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CalendarCheck, FileText } from "lucide-react";
+import { periodLabel, periodLabelTitle } from "@htl/proforma-core";
+import {
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  PfRoot,
+  Spinner,
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableFoot,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@htl/proforma-ui";
+import { BrandMark } from "@/components/BrandMark";
+import { cn } from "@/lib/utils";
 import { decodeRecap, hashRecap } from "@/lib/recapLink";
-import { periodLabelTitle } from "@/lib/retrApi";
 import { renderVaultGifBase64, vaultParamsFromRecap } from "@/lib/vaultGif";
 import { pollRecapPresentationStatus } from "@/lib/gammaPresentation";
 
@@ -19,10 +37,32 @@ const usd = (n: number | null | undefined) =>
   );
 const num = (n: number | null | undefined) =>
   new Intl.NumberFormat("en-US").format(Math.round(typeof n === "number" && isFinite(n) ? n : 0));
+/** "+$1,234" / "-$1,234": the difference column and the headline gain. */
+const signedUsd = (n: number | null | undefined) => `${(n ?? 0) >= 0 ? "+" : ""}${usd(n)}`;
 
-const NAVY = "#13294B";
-const GREEN = "#4F8F77";
-const MINT = "#6FBF9E";
+/** A missing figure (no current-platform comp entered) reads as a dash, not $0. */
+const DASH = "—";
+
+/**
+ * The Difference column: bold ink for a gain, bold red for a loss, a quiet
+ * dash when there is nothing to compare. `emphasis` carries the package's own
+ * ink colour, so the red cell sets its weight and colour itself rather than
+ * stacking two colour classes the two `cn`s cannot reconcile.
+ */
+const DiffCell = ({ value }: { value: number | null | undefined }) =>
+  value == null ? (
+    <TableCell numeric className="text-pf-ink-subtle">
+      {DASH}
+    </TableCell>
+  ) : value < 0 ? (
+    <TableCell numeric className="font-semibold text-pf-danger">
+      {signedUsd(value)}
+    </TableCell>
+  ) : (
+    <TableCell numeric emphasis>
+      {signedUsd(value)}
+    </TableCell>
+  );
 
 /**
  * Public, standalone hosted recap page (route: /r). Rendered OUTSIDE the team
@@ -89,199 +129,229 @@ const RecapView = () => {
 
   if (!recap) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-6" style={{ background: NAVY }}>
-        <div className="max-w-md text-center rounded-2xl bg-white/95 p-8 shadow-xl">
-          <h1 className="text-xl font-bold" style={{ color: NAVY }}>
-            This recap link isn’t valid
-          </h1>
-          <p className="mt-3 text-sm text-gray-600">
-            The link may be incomplete or was copied incorrectly. Ask for a fresh recap, or book a call and we’ll walk
-            through your numbers together.
-          </p>
-          <a
-            href={BOOKING_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold text-white"
-            style={{ background: GREEN }}
-          >
-            <CalendarCheck className="h-4 w-4" /> Book a call with Aryan
-          </a>
-        </div>
-      </div>
+      <PfRoot className="flex min-h-screen items-center justify-center bg-pf-primary px-4 py-12 text-pf-primary-fg">
+        <main className="w-full max-w-md">
+          <Card as="section" className="flex flex-col items-center gap-4 text-center">
+            <BrandMark size="md" className="border border-pf-border shadow-none" />
+            <h1 className="font-display text-2xl font-semibold leading-tight text-pf-primary">This recap link isn’t valid</h1>
+            <p className="text-sm text-pf-ink-muted">
+              The link may be incomplete or was copied incorrectly. Ask for a fresh recap, or book a call and we’ll walk
+              through your numbers together.
+            </p>
+            <Button variant="accent" asChild>
+              <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                <CalendarCheck aria-hidden="true" /> Book a call with Aryan
+              </a>
+            </Button>
+          </Card>
+        </main>
+      </PfRoot>
     );
   }
 
   const months = recap.periodMonths ?? 12;
+  const period = periodLabel(months);
   const periodTitle = periodLabelTitle(months);
   const hasComparison = recap.current.annual != null && recap.gain.annual != null;
   const gainAnnual = recap.gain.annual ?? 0;
-  const gainSign = gainAnnual >= 0 ? "+" : "";
+  // "per year" for a true year, "over the three months" for a shorter pull.
+  const periodPhrase = period === "annual" ? "per year" : `over the ${period.replace(/^previous /, "")}`;
+  const preparedFor = [recap.loName ? `Prepared for ${recap.loName}` : "", recap.nmls ? `NMLS ${recap.nmls}` : ""]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="min-h-screen pb-16" style={{ background: "#eef1f5" }}>
-      {/* Header */}
-      <header className="px-6 py-8 text-center" style={{ background: NAVY }}>
-        <div className="text-2xl font-extrabold" style={{ color: MINT, fontFamily: "Georgia, serif" }}>
-          Hometown Lending
-        </div>
-        <div className="mt-1 text-sm text-white/90">
-          LO Pro Forma Recap{recap.loName ? ` — ${recap.loName}` : ""}
-          {recap.nmls ? ` (NMLS ${recap.nmls})` : ""}
-        </div>
-      </header>
+    <PfRoot className="min-h-screen bg-pf-canvas text-pf-ink">
+      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 md:py-12">
+        <header className="flex flex-col gap-5">
+          <BrandMark size="md" className="border border-pf-border shadow-none" />
+          <div className="flex flex-col gap-2">
+            <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-pf-ink-subtle">Hometown Lending · LO Pro Forma</p>
+            {hasComparison ? (
+              <h1 className="font-display text-3xl font-semibold leading-tight text-pf-primary md:text-4xl">
+                At your current volume, Hometown Lending pays{" "}
+                <span className={cn("whitespace-nowrap tabular-nums", gainAnnual < 0 && "text-pf-danger")}>{signedUsd(gainAnnual)}</span>{" "}
+                {gainAnnual >= 0 ? "more" : "less"} {periodPhrase}.
+              </h1>
+            ) : (
+              <h1 className="font-display text-3xl font-semibold leading-tight text-pf-primary md:text-4xl">
+                Your net comp at Hometown Lending: <span className="whitespace-nowrap tabular-nums">{usd(recap.htl.annual)}</span>
+                {period === "annual" ? " a year" : ` for the ${period.replace(/^previous /, "")}`}.
+              </h1>
+            )}
+            {hasComparison ? (
+              <p className="text-sm text-pf-ink-muted">{signedUsd(recap.gain.monthly)} a month in modeled net comp.</p>
+            ) : null}
+            {preparedFor ? <p className="text-sm text-pf-ink-muted">{preparedFor}</p> : null}
+          </div>
+        </header>
 
-      <main className="mx-auto mt-6 w-full max-w-2xl px-4 space-y-5">
         {/* Presentation — the single deliverable. Always shown once a Gamma
             generation was kicked off at send time; this page just reflects
             whatever state it's actually in, no reload needed once ready. */}
-        <section className="rounded-xl p-6 text-center shadow-sm" style={{ background: NAVY }}>
-          <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: MINT }}>
-            Your Personalized Presentation
-          </div>
-          {presentationState === "completed" && presentationUrl ? (
-            <a
-              href={presentationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 rounded-lg px-8 py-3.5 text-[15px] font-bold text-white"
-              style={{ background: GREEN }}
-            >
-              <FileText className="h-4 w-4" /> View Your Presentation →
-            </a>
-          ) : presentationState === "failed" ? (
-            <p className="mt-3 text-sm text-white/70">
-              We couldn't generate your presentation this time — the numbers below are still exact.
-            </p>
-          ) : (
-            <p className="mt-3 text-sm text-white/70">Preparing your presentation — this page will update automatically.</p>
-          )}
-        </section>
+        <Card as="section">
+          <CardHeader eyebrow="Presentation" title="Your personalized presentation" />
+          <CardBody>
+            {presentationState === "completed" && presentationUrl ? (
+              <div>
+                <Button asChild>
+                  <a href={presentationUrl} target="_blank" rel="noopener noreferrer">
+                    <FileText aria-hidden="true" /> View your presentation
+                  </a>
+                </Button>
+              </div>
+            ) : presentationState === "failed" ? (
+              <p className="text-sm text-pf-ink-muted">
+                We couldn't generate your presentation this time — the numbers below are still exact.
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-sm text-pf-ink-muted" role="status">
+                <Spinner size="sm" label="" /> Preparing your presentation — this page will update automatically.
+              </p>
+            )}
+          </CardBody>
+        </Card>
 
         {/* Supporting visual — the same vault animation the email used to
             lead with; not the star anymore, but still a nice touch here. */}
         {gifDataUrl && (
-          <section className="overflow-hidden rounded-xl shadow-sm" style={{ background: "#101318" }}>
+          <Card as="section" padding="none" className="overflow-hidden">
             <img src={gifDataUrl} alt="Your earnings animation" className="block w-full" />
-          </section>
+          </Card>
         )}
 
-        {/* Comparison */}
-        <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-xl bg-[#f2f2f2] p-6 text-center">
-            <div className="text-[11px] font-bold uppercase tracking-widest text-gray-500">Current Platform</div>
-            {hasComparison ? (
-              <>
-                <div className="mt-1 text-xs text-gray-500">{num(recap.currentBps)} BPS</div>
-                <div className="mt-2 text-3xl font-bold text-gray-700">{usd(recap.current.annual)}</div>
-                <div className="mt-1 text-xs text-gray-500">{usd(recap.current.monthly)} / month</div>
-              </>
-            ) : (
-              <div className="mt-3 text-sm text-gray-500">No current-platform comp entered</div>
-            )}
-          </div>
-          <div className="rounded-xl p-6 text-center" style={{ background: NAVY }}>
-            <div className="text-[11px] font-bold uppercase tracking-widest" style={{ color: MINT }}>
-              Hometown Lending
-            </div>
-            <div className="mt-1 text-xs text-white/85">
-              {recap.corrActive ? "Broker + Correspondent" : "Broker Only"} · {num(recap.loSplit)}% split
-            </div>
-            <div className="mt-2 text-4xl font-extrabold leading-none" style={{ color: MINT }}>
-              {usd(recap.htl.annual)}
-            </div>
-            <div className="mt-1.5 text-[13px]" style={{ color: "#d5ece2" }}>
-              {usd(recap.htl.monthly)} / month
-            </div>
-          </div>
-        </section>
-
-        {/* Gain */}
-        {hasComparison && (
-          <section className="rounded-xl p-5 text-center" style={{ background: GREEN }}>
-            <div className="text-[11px] font-bold uppercase tracking-widest text-white/90">
-              Your Gain at Hometown Lending
-            </div>
-            <div className="mt-1.5 text-3xl font-extrabold text-white">
-              {gainSign}
-              {usd(gainAnnual)}
-            </div>
-            <div className="mt-1 text-[13px] text-white/90">
-              {(recap.gain.monthly ?? 0) >= 0 ? "+" : ""}
-              {usd(recap.gain.monthly)} / month in modeled net comp
-            </div>
-          </section>
-        )}
+        {/* Comparison: Metric · Today · At Hometown · Difference. A shared
+            <RecapLedger> takes this block over in Phase 4. */}
+        <Card as="section">
+          <CardHeader eyebrow="Comparison" title="Today and at Hometown Lending" />
+          <CardBody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Metric</TableHeader>
+                  <TableHeader numeric>Today</TableHeader>
+                  <TableHeader numeric>At Hometown</TableHeader>
+                  <TableHeader numeric emphasis>
+                    Difference
+                  </TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">Comp basis</TableCell>
+                  <TableCell numeric className={cn(!hasComparison && "text-pf-ink-subtle")}>
+                    {hasComparison ? `${num(recap.currentBps)} BPS` : DASH}
+                  </TableCell>
+                  <TableCell numeric>{num(recap.loSplit)}% split</TableCell>
+                  <DiffCell value={null} />
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">{periodTitle} net comp</TableCell>
+                  <TableCell numeric className={cn(!hasComparison && "text-pf-ink-subtle")}>
+                    {hasComparison ? usd(recap.current.annual) : DASH}
+                  </TableCell>
+                  <TableCell numeric>{usd(recap.htl.annual)}</TableCell>
+                  <DiffCell value={hasComparison ? gainAnnual : null} />
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">Monthly net comp</TableCell>
+                  <TableCell numeric className={cn(!hasComparison && "text-pf-ink-subtle")}>
+                    {hasComparison ? usd(recap.current.monthly) : DASH}
+                  </TableCell>
+                  <TableCell numeric>{usd(recap.htl.monthly)}</TableCell>
+                  <DiffCell value={hasComparison ? (recap.gain.monthly ?? 0) : null} />
+                </TableRow>
+              </TableBody>
+              {!hasComparison ? <TableCaption>No current-platform comp was entered.</TableCaption> : null}
+            </Table>
+          </CardBody>
+        </Card>
 
         {/* Production */}
-        <section className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="border-b-2 pb-1.5 text-[15px] font-bold" style={{ color: NAVY, borderColor: GREEN }}>
-            Production
-          </h2>
-          <dl className="mt-3 space-y-2 text-[13px]">
-            <Row label={`${periodTitle} funded volume`} value={usd(recap.volume)} />
-            <Row label={`${periodTitle} funded files`} value={num(recap.files)} />
-            <Row label="Average loan amount" value={usd(recap.avgLoan)} />
-            <Row label="HTL LO split" value={`${num(recap.loSplit)}/${100 - Number(recap.loSplit)} — you keep ${num(recap.loSplit)}%`} />
-            <Row label="Channel strategy" value={recap.corrActive ? "Broker + Correspondent" : "Broker Only"} />
-          </dl>
-        </section>
+        <Card as="section">
+          <CardHeader title="Production" />
+          <CardBody>
+            <Table>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">{periodTitle} funded volume</TableCell>
+                  <TableCell numeric>{usd(recap.volume)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">{periodTitle} funded files</TableCell>
+                  <TableCell numeric>{num(recap.files)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">Average loan amount</TableCell>
+                  <TableCell numeric>{usd(recap.avgLoan)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">HTL LO split</TableCell>
+                  <TableCell numeric>
+                    {num(recap.loSplit)}/{100 - Number(recap.loSplit)} — you keep {num(recap.loSplit)}%
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">Channel strategy</TableCell>
+                  <TableCell numeric>{recap.corrActive ? "Broker + Correspondent" : "Broker only"}</TableCell>
+                </TableRow>
+              </TableBody>
+            </Table>
+          </CardBody>
+        </Card>
 
         {/* Economics */}
-        <section className="rounded-xl bg-white p-6 shadow-sm">
-          <h2 className="border-b-2 pb-1.5 text-[15px] font-bold" style={{ color: NAVY, borderColor: GREEN }}>
-            LO Economics
-          </h2>
-          <dl className="mt-3 space-y-2 text-[13px]">
-            <Row label="LO net before payroll" value={usd(recap.totals.loNetBeforeHoldback)} />
-            <Row label="Your team payroll cost" value={usd(recap.totals.brokerPaidTotal)} />
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-sm font-extrabold" style={{ color: NAVY }}>
-                {months === 12 ? "Final LO net annual comp" : `Final LO net comp — ${periodTitle}`}
-              </span>
-              <span className="text-lg font-extrabold" style={{ color: GREEN }}>
-                {usd(recap.totals.finalLoNetComp)}
-              </span>
-            </div>
-          </dl>
-        </section>
+        <Card as="section">
+          <CardHeader title="LO economics" />
+          <CardBody>
+            <Table>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">LO net before payroll</TableCell>
+                  <TableCell numeric>{usd(recap.totals.loNetBeforeHoldback)}</TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="text-pf-ink-muted">Your team payroll cost</TableCell>
+                  <TableCell numeric>{usd(recap.totals.brokerPaidTotal)}</TableCell>
+                </TableRow>
+              </TableBody>
+              <TableFoot>
+                <TableRow>
+                  <TableCell className="text-pf-primary">
+                    {months === 12 ? "Final LO net annual comp" : `Final LO net comp — ${periodTitle}`}
+                  </TableCell>
+                  <TableCell numeric className="text-base text-pf-primary">
+                    {usd(recap.totals.finalLoNetComp)}
+                  </TableCell>
+                </TableRow>
+              </TableFoot>
+            </Table>
+          </CardBody>
+        </Card>
 
-        {/* Booking CTA */}
-        <section className="rounded-xl bg-white p-6 text-center shadow-sm">
-          <div className="text-base font-bold" style={{ color: NAVY }}>
-            Want to pressure-test these assumptions?
+        {/* Booking CTA — the one accent on the page. */}
+        <Card as="section" className="flex flex-col items-center gap-4 text-center">
+          <div className="flex flex-col gap-1">
+            <h2 className="font-display text-xl font-semibold leading-tight text-pf-primary">Want to pressure-test these assumptions?</h2>
+            <p className="mx-auto max-w-md text-sm text-pf-ink-muted">
+              No pitch, no commitment. Bring your numbers and poke holes in our math.
+            </p>
           </div>
-          <p className="mx-auto mt-1 max-w-md text-[13px] text-gray-500">
-            No pitch, no commitment. Bring your numbers and poke holes in our math.
-          </p>
-          <a
-            href={BOOKING_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-lg px-8 py-3.5 text-[15px] font-bold text-white"
-            style={{ background: GREEN }}
-          >
-            <CalendarCheck className="h-4 w-4" /> Book a confidential 15-min walkthrough
-          </a>
-        </section>
+          <Button variant="accent" size="lg" asChild>
+            <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
+              <CalendarCheck aria-hidden="true" /> Book a confidential 15-min walkthrough
+            </a>
+          </Button>
+        </Card>
 
-        <footer className="px-2 pt-2 text-center text-[11px] leading-relaxed text-gray-400">
+        <footer className="text-center text-xs leading-relaxed text-pf-ink-subtle">
           HomeTown Lending · NMLS #2712965 · 5050 Quorum Drive, Ste. 600, Dallas, TX 75254
           <br />
           All figures are illustrative and not a guarantee of income.
         </footer>
       </main>
-    </div>
+    </PfRoot>
   );
 };
-
-const Row = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-center justify-between">
-    <dt className="text-gray-500">{label}</dt>
-    <dd className="font-semibold" style={{ color: NAVY }}>
-      {value}
-    </dd>
-  </div>
-);
 
 export default RecapView;

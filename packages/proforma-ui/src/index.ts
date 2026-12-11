@@ -1,5 +1,6 @@
-// @htl/proforma-ui — tokens, a Tailwind preset and React primitives for the
-// Hometown Lending pro forma. Import the stylesheet once in the host:
+// @htl/proforma-ui — tokens, a Tailwind preset, React primitives and the
+// calculator for the Hometown Lending pro forma. Import the stylesheet once
+// in the host:
 //
 //   import "@htl/proforma-ui/styles.css";
 //
@@ -10,3 +11,4 @@ export { PfRoot, type PfRootProps } from "./PfRoot";
 export { cn } from "./cn";
 export * from "./tokens";
 export * from "./primitives";
+export * from "./calculator";

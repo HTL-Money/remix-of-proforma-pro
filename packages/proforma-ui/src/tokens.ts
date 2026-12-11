@@ -48,16 +48,19 @@ export const PF_PALETTE: PfPalette = {
   "border-strong": "#B3B3B3",
   ink: "#1A1A1A",
   "ink-muted": "#4A4A4A",
-  "ink-subtle": "#7A7A7A",
+  // 5.3:1 on white and 4.8:1 on the canvas: the eyebrows and hints are small
+  // text and have to clear WCAG AA (4.5:1). #7A7A7A, the old value, was 4.3.
+  "ink-subtle": "#6B6B6B",
   // Deep navy — Hometown Lending's primary colour.
   primary: "#13294B",
   "primary-hover": "#0E1F3A",
   "primary-fg": "#FFFFFF",
   "primary-soft": "#ECF0F6",
   // HTL green — the one accent, used for the gain and for primary actions
-  // that advance the recruit (send, continue).
-  accent: "#4F8F77",
-  "accent-hover": "#427A65",
+  // that advance the recruit (send, continue). Deepened from the website's
+  // #4F8F77 (3.8:1 with white text, which fails AA on a button) to 4.9:1.
+  accent: "#3F7D63",
+  "accent-hover": "#34634F",
   "accent-fg": "#FFFFFF",
   "accent-soft": "#D5ECE2",
   // Light mint — highlights on navy surfaces (email bars, the hero card).
@@ -68,7 +71,7 @@ export const PF_PALETTE: PfPalette = {
   "warning-soft": "#FEF3C7",
   danger: "#B91C1C",
   "danger-soft": "#FEE2E2",
-  ring: "#4F8F77",
+  ring: "#3F7D63",
 };
 
 /**

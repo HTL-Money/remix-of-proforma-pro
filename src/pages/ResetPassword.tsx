@@ -10,14 +10,21 @@
 // server's.
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, KeyRound, Loader2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, KeyRound, X } from "lucide-react";
+import { Button, Card, Field, Input, PfRoot, Spinner } from "@htl/proforma-ui";
+import { BrandMark } from "@/components/BrandMark";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabaseClient";
 import { PASSWORD_RULES, passwordErrorMessage, validatePassword } from "@/lib/password";
 
 type Stage = "waiting" | "ready" | "done" | "invalid";
+
+const HEADING: Record<Stage, { title: string; description: string }> = {
+  waiting: { title: "Reset your password", description: "One moment while we check your link." },
+  invalid: { title: "This link has expired", description: "Reset links are single-use and time-limited. Request a fresh one from the sign-in page." },
+  done: { title: "Password updated", description: "You're signed in — go ahead and get to work." },
+  ready: { title: "Choose a new password", description: "This replaces the one you were given." },
+};
 
 const ResetPassword = () => {
   const [stage, setStage] = useState<Stage>("waiting");
@@ -63,50 +70,41 @@ const ResetPassword = () => {
     }
   };
 
+  const heading = HEADING[stage];
+
   return (
-    <div className="min-h-screen hero-bg text-primary-foreground flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6 py-16">
-        <div className="mx-auto rounded-lg bg-white flex items-center justify-center shadow-soft p-3 w-24 h-24">
-          <img src="/htl-logo.png" alt="Hometown Lending" className="h-full w-full object-contain" />
+    <PfRoot className="flex min-h-screen items-center justify-center bg-pf-primary px-4 py-12 text-pf-primary-fg">
+      <div className="flex w-full max-w-md flex-col gap-8">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <BrandMark size="md" />
+          <div className="flex flex-col gap-1.5">
+            <h1 className="font-display text-2xl font-semibold leading-tight text-pf-primary-fg md:text-3xl">{heading.title}</h1>
+            <p className="text-sm text-white/75">{heading.description}</p>
+          </div>
         </div>
 
-        {stage === "waiting" && (
-          <p className="text-center text-sm text-primary-foreground/70">
-            <Loader2 className="h-4 w-4 animate-spin inline mr-2" /> Checking your link…
-          </p>
-        )}
-
-        {stage === "invalid" && (
-          <div className="text-center space-y-3">
-            <h1 className="font-display font-bold text-xl">This link has expired</h1>
-            <p className="text-sm text-primary-foreground/70">
-              Reset links are single-use and time-limited. Request a fresh one from the sign-in page.
+        <Card as="section">
+          {stage === "waiting" && (
+            <p role="status" className="flex items-center justify-center gap-2 text-sm text-pf-ink-muted">
+              <Spinner size="sm" label="" /> Checking your link…
             </p>
-            <Button asChild className="w-full gold-accent text-accent-foreground hover:opacity-90">
+          )}
+
+          {stage === "invalid" && (
+            <Button asChild size="lg" className="w-full">
               <Link to="/links">Back to sign in</Link>
             </Button>
-          </div>
-        )}
+          )}
 
-        {stage === "done" && (
-          <div className="text-center space-y-3">
-            <h1 className="font-display font-bold text-xl" style={{ color: "hsl(var(--success))" }}>Password updated</h1>
-            <p className="text-sm text-primary-foreground/70">You're signed in — go ahead and get to work.</p>
-            <Button asChild className="w-full gold-accent text-accent-foreground hover:opacity-90">
-              <Link to="/links">Open Recruit Links</Link>
+          {stage === "done" && (
+            <Button asChild size="lg" className="w-full">
+              <Link to="/links">Open recruit links</Link>
             </Button>
-          </div>
-        )}
+          )}
 
-        {stage === "ready" && (
-          <>
-            <div className="text-center space-y-1">
-              <h1 className="font-display font-bold text-xl">Choose a new password</h1>
-              <p className="text-sm text-primary-foreground/70">This replaces the one you were given.</p>
-            </div>
-            <form className="space-y-4 text-left" onSubmit={e => { e.preventDefault(); if (canSubmit) submit(); }}>
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-password" className="text-xs text-primary-foreground/80">New password</Label>
+          {stage === "ready" && (
+            <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); if (canSubmit) void submit(); }}>
+              <Field label="New password">
                 <Input
                   id="reset-password"
                   type="password"
@@ -115,11 +113,9 @@ const ResetPassword = () => {
                   value={pw}
                   onChange={e => { setPw(e.target.value); setError(null); }}
                   disabled={busy}
-                  className="bg-white text-foreground"
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="reset-confirm" className="text-xs text-primary-foreground/80">Confirm new password</Label>
+              </Field>
+              <Field label="Confirm new password" error={confirm.length > 0 && !matches ? "The two passwords don't match." : undefined}>
                 <Input
                   id="reset-confirm"
                   type="password"
@@ -127,36 +123,35 @@ const ResetPassword = () => {
                   value={confirm}
                   onChange={e => { setConfirm(e.target.value); setError(null); }}
                   disabled={busy}
-                  className="bg-white text-foreground"
                 />
-                {confirm.length > 0 && !matches && (
-                  <p className="text-xs text-destructive">The two passwords don't match.</p>
-                )}
-              </div>
+              </Field>
 
-              <ul className="space-y-1 rounded-md bg-white/10 p-3">
+              <ul className="flex flex-col gap-1 rounded border border-pf-border bg-pf-surface-2 p-3">
                 {PASSWORD_RULES.map(rule => {
                   const met = rule.test(pw);
                   return (
-                    <li key={rule.id} className={`flex items-center gap-2 text-xs ${met ? "text-white" : "text-primary-foreground/60"}`}>
-                      {met ? <Check className="h-3.5 w-3.5 shrink-0" style={{ color: "hsl(var(--success))" }} /> : <X className="h-3.5 w-3.5 shrink-0 opacity-60" />}
+                    <li key={rule.id} className={cn("flex items-center gap-2 text-xs", met ? "text-pf-accent" : "text-pf-ink-muted")}>
+                      {met ? <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <X className="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />}
                       {rule.label}
                     </li>
                   );
                 })}
               </ul>
 
-              {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+              {error ? (
+                <p className="text-sm text-pf-danger" role="alert">
+                  {error}
+                </p>
+              ) : null}
 
-              <Button type="submit" disabled={!canSubmit} className="w-full gold-accent text-accent-foreground hover:opacity-90 h-11">
-                {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <KeyRound className="h-4 w-4 mr-2" />}
-                {busy ? "Saving…" : "Save new password"}
+              <Button type="submit" size="lg" disabled={!canSubmit} loading={busy} className="w-full">
+                {busy ? "Saving" : <><KeyRound aria-hidden="true" /> Save new password</>}
               </Button>
             </form>
-          </>
-        )}
+          )}
+        </Card>
       </div>
-    </div>
+    </PfRoot>
   );
 };
 

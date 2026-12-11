@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Loader2, LogIn } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { LogIn } from "lucide-react";
+import { Button, Callout, Card, Field, Input, PfRoot } from "@htl/proforma-ui";
+import { BrandMark } from "@/components/BrandMark";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/lib/supabaseClient";
@@ -55,74 +54,56 @@ export const LoginGate = () => {
   };
 
   return (
-    <div className="min-h-screen hero-bg text-primary-foreground flex items-center justify-center px-4">
-      <div className="w-full max-w-sm text-center space-y-8 py-16">
-        {/* The real brand artwork (public/htl-logo.png) — navy/gray on white,
-            so it keeps the white tile against the navy hero. */}
-        <div className="mx-auto rounded-lg bg-white flex items-center justify-center shadow-soft p-3 w-28 h-28 sm:w-36 sm:h-36">
-          <img
-            src="/htl-logo.png"
-            alt="Hometown Lending"
-            className="h-full w-full object-contain"
-            onError={e => {
-              // Hide the tile rather than show a broken-image icon, but never
-              // silently: a missing logo shipped unnoticed once.
-              console.error("HTL logo failed to load: /htl-logo.png");
-              (e.currentTarget.closest("div") as HTMLElement).style.display = "none";
-            }}
-          />
-        </div>
-        <div className="space-y-1">
-          <h1 className="font-display font-bold tracking-tight text-3xl" style={{ color: "hsl(var(--success))" }}>Hometown Lending</h1>
-          <p className="font-display font-semibold text-primary-foreground text-lg">LO Pro Forma</p>
-          <p className="text-sm text-primary-foreground/70">Sign in to continue.</p>
-        </div>
-        <form className="space-y-3 text-left" onSubmit={e => { e.preventDefault(); submit(); }}>
-          <div className="space-y-1">
-            <Label className="text-xs text-primary-foreground/80">Email</Label>
-            <Input
-              type="email"
-              autoComplete="email"
-              autoFocus
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="you@hometownlend.com"
-              disabled={busy}
-              className="bg-white text-foreground"
-            />
+    <PfRoot className="flex min-h-screen items-center justify-center bg-pf-primary px-4 py-12 text-pf-primary-fg">
+      <div className="flex w-full max-w-md flex-col gap-8">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <BrandMark size="lg" />
+          <div className="flex flex-col gap-1.5">
+            <p className="text-2xs font-semibold uppercase tracking-[0.12em] text-white/60">Hometown Lending</p>
+            <h1 className="font-display text-3xl font-semibold leading-tight text-pf-primary-fg md:text-4xl">LO Pro Forma</h1>
+            <p className="text-sm text-white/75">Sign in to continue.</p>
           </div>
-          <div className="space-y-1">
-            <Label className="text-xs text-primary-foreground/80">Password</Label>
-            <Input
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              disabled={busy}
-              className="bg-white text-foreground"
-            />
-          </div>
-          <Button type="submit" disabled={busy} className="w-full gold-accent text-accent-foreground hover:opacity-90 h-11">
-            {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <LogIn className="h-4 w-4 mr-2" />}
-            {busy ? "Signing in…" : "Sign In"}
-          </Button>
-        </form>
-        {resetSent ? (
-          <p className="text-xs text-primary-foreground/75" role="status">
-            If that address has an account, a reset link is on its way. The link is
-            single-use and expires, so use it soon.
-          </p>
-        ) : (
-          <button
-            type="button"
-            onClick={sendReset}
-            disabled={busy}
-            className="text-xs text-primary-foreground/70 underline underline-offset-2 hover:text-primary-foreground disabled:opacity-50"
-          >
-            Forgot your password?
-          </button>
-        )}
+        </div>
+        <Card as="section">
+          <form className="flex flex-col gap-4" onSubmit={e => { e.preventDefault(); void submit(); }}>
+            <Field label="Email">
+              <Input
+                type="email"
+                autoComplete="email"
+                autoFocus
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="you@hometownlend.com"
+                disabled={busy}
+              />
+            </Field>
+            <Field label="Password">
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                disabled={busy}
+              />
+            </Field>
+            <Button type="submit" size="lg" loading={busy} className="w-full">
+              {busy ? "Signing in" : <><LogIn aria-hidden="true" /> Sign in</>}
+            </Button>
+            {resetSent ? (
+              <Callout tone="neutral" role="status">
+                If that address has an account, a reset link is on its way. The link is
+                single-use and expires, so use it soon.
+              </Callout>
+            ) : (
+              <div className="text-center">
+                <Button variant="link" size="sm" onClick={() => void sendReset()} disabled={busy}>
+                  Forgot your password?
+                </Button>
+              </div>
+            )}
+          </form>
+        </Card>
       </div>
-    </div>
+    </PfRoot>
   );
 };

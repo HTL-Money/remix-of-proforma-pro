@@ -34,7 +34,9 @@ export const Callout = React.forwardRef<HTMLDivElement, CalloutProps>(
         {glyph ? <span className="pf-mt-0.5 pf-shrink-0">{glyph}</span> : null}
         <div className="pf-min-w-0 pf-flex-1">
           {title ? <p className="pf-font-semibold">{title}</p> : null}
-          {children ? <div className={cn(title && "pf-mt-0.5", "pf-opacity-90")}>{children}</div> : null}
+          {/* No opacity on the body: the warning tone sits at 4.7:1 on its
+              soft background and any fade drops it under AA. */}
+          {children ? <div className={cn(title && "pf-mt-0.5")}>{children}</div> : null}
         </div>
       </div>
     );
