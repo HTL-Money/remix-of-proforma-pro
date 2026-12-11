@@ -141,7 +141,7 @@ const Targets = () => {
                       <span className="inline-flex items-center gap-1 text-success">
                         <CheckCircle2 className="h-4 w-4" /> {preview.rows.length} row{preview.rows.length === 1 ? "" : "s"} ready
                       </span>
-                      <Button size="sm" onClick={runImport} disabled={busy} className="gold-accent text-accent-foreground hover:opacity-90">
+                      <Button size="sm" onClick={runImport} disabled={busy} className="brand-accent text-accent-foreground hover:opacity-90">
                         {busy ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null} Import {preview.rows.length}
                       </Button>
                       <Button size="sm" variant="ghost" onClick={() => setPreview(null)}>Cancel</Button>

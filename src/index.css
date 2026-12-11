@@ -54,13 +54,17 @@
 
     --radius: 0.5rem;
 
+    /* LEGACY (deleted in Phase 3 with the pages that use them). The app's
+       colours now live in packages/proforma-ui/src/tokens.css as --pf-*;
+       these shadcn-era variables stay only until every page is on
+       proforma-ui. "gold" was a misnomer for the green accent and is gone. */
     --gradient-hero: linear-gradient(135deg, hsl(217 60% 18%) 0%, hsl(217 55% 24%) 60%, hsl(161 28% 32%) 100%);
-    --gradient-gold: linear-gradient(135deg, hsl(161 28% 44%) 0%, hsl(161 30% 36%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(161 28% 44%) 0%, hsl(161 30% 36%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(218 41% 98%) 100%);
 
     --shadow-elegant: 0 10px 30px -12px hsl(217 60% 18% / 0.18);
     --shadow-soft: 0 1px 3px hsl(217 60% 18% / 0.06), 0 1px 2px hsl(217 60% 18% / 0.04);
-    --shadow-gold: 0 8px 24px -10px hsl(161 28% 44% / 0.4);
+    --shadow-accent: 0 8px 24px -10px hsl(161 28% 44% / 0.4);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -71,28 +75,8 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
-
-  .dark {
-    --background: 215 40% 8%;
-    --foreground: 40 30% 96%;
-    --card: 215 40% 11%;
-    --card-foreground: 40 30% 96%;
-    --popover: 215 40% 11%;
-    --popover-foreground: 40 30% 96%;
-    --primary: 40 85% 52%;
-    --primary-foreground: 215 60% 10%;
-    --secondary: 215 30% 16%;
-    --secondary-foreground: 40 30% 96%;
-    --muted: 215 30% 16%;
-    --muted-foreground: 215 15% 65%;
-    --accent: 40 85% 52%;
-    --accent-foreground: 215 60% 12%;
-    --destructive: 0 70% 45%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 215 30% 20%;
-    --input: 215 30% 20%;
-    --ring: 40 85% 52%;
-  }
+  /* The old `.dark` block was a gold theme nothing toggled; dark mode now
+     lives in proforma-ui's tokens (`[data-pf-theme="dark"]`). */
 }
 
 @layer base {
@@ -117,6 +101,9 @@
   }
 }
 
+/* LEGACY component classes — every one of these is replaced by a proforma-ui
+   primitive (Stat, Card, Button…) and deleted in Phase 3 together with the
+   pages that use them. Do not add new uses. */
 @layer components {
   .stat-label {
     @apply text-xs uppercase tracking-wider text-muted-foreground font-semibold;
@@ -135,8 +122,8 @@
   .hero-bg {
     background: var(--gradient-hero);
   }
-  .gold-accent {
-    background: var(--gradient-gold);
+  .brand-accent {
+    background: var(--gradient-accent);
   }
 
   /* Glassmorphism system for the dashboard shell: frosted panels over a deep

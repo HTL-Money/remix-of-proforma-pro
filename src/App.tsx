@@ -18,6 +18,7 @@ import RecruitLinks from "./pages/RecruitLinks.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import RecapView from "./pages/RecapView.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
+import Design from "./pages/Design.tsx";
 
 const queryClient = new QueryClient();
 
@@ -107,6 +108,9 @@ const App = () => (
                           to the pro formas they created ("own proformas"). */}
                       <Route path="/submissions" element={<RequireAuth><Submissions /></RequireAuth>} />
                       <Route path="/links" element={<RequireAuth><RecruitLinks /></RequireAuth>} />
+                      {/* The design-system gallery: every proforma-ui primitive in
+                          every state. A reference for the team, not a recruit page. */}
+                      <Route path="/design" element={<RequireAuth><Design /></RequireAuth>} />
                       {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                       <Route path="*" element={<NotFound />} />
                     </Routes>

@@ -29,6 +29,8 @@ jobs:
         run: npx tsc -p tsconfig.app.json --noEmit
       - name: Typecheck (proforma-core, strict)
         run: npx tsc -p packages/proforma-core/tsconfig.json --noEmit
+      - name: Typecheck (proforma-ui, strict)
+        run: npx tsc -p packages/proforma-ui/tsconfig.json --noEmit
       - name: Lint
         run: npx eslint .
       - name: Build (no secrets — the app runs unconfigured, which is all the bundle test needs)

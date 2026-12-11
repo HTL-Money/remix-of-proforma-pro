@@ -75,7 +75,7 @@ export const PublicRecapCta = ({ state, calc, prominent = false }: PublicRecapCt
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         {prominent ? (
-          <Button size="lg" className="gold-accent text-accent-foreground hover:opacity-90 shadow-gold w-full sm:w-auto">
+          <Button size="lg" className="brand-accent text-accent-foreground hover:opacity-90 shadow-accent w-full sm:w-auto">
             <Mail className="h-5 w-5 mr-2" /> Email me this recap
           </Button>
         ) : (
@@ -98,7 +98,7 @@ export const PublicRecapCta = ({ state, calc, prominent = false }: PublicRecapCt
               <CheckCircle2 className="h-4 w-4 mt-0.5 text-success shrink-0" />
               <span>Your full recap is on its way to <span className="font-medium">{email.trim()}</span>.</span>
             </div>
-            <Button asChild className="w-full gold-accent text-accent-foreground hover:opacity-90" size="lg">
+            <Button asChild className="w-full brand-accent text-accent-foreground hover:opacity-90" size="lg">
               <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer">
                 <CalendarCheck className="h-4 w-4 mr-2" /> Book a call with AJ
               </a>
@@ -120,7 +120,7 @@ export const PublicRecapCta = ({ state, calc, prominent = false }: PublicRecapCt
               />
             </div>
             <DialogFooter>
-              <Button onClick={handleSend} disabled={sending} className="gold-accent text-accent-foreground hover:opacity-90">
+              <Button onClick={handleSend} disabled={sending} className="brand-accent text-accent-foreground hover:opacity-90">
                 {sending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Mail className="h-4 w-4 mr-1" />}
                 {sending ? "Sending…" : "Send Recap"}
               </Button>

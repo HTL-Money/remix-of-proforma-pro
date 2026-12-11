@@ -29,7 +29,7 @@ export function Chips<T extends string | number>({ options, value, onChange, cla
             className={cn(
               "h-9 md:h-8 px-3 rounded-full border text-xs font-medium transition-colors tabular-nums select-none",
               active
-                ? "gold-accent text-accent-foreground border-transparent shadow-sm"
+                ? "brand-accent text-accent-foreground border-transparent shadow-sm"
                 : "border-border bg-background text-muted-foreground hover:border-accent/60 hover:text-foreground",
             )}
           >

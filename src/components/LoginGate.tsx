@@ -102,7 +102,7 @@ export const LoginGate = () => {
               className="bg-white text-foreground"
             />
           </div>
-          <Button type="submit" disabled={busy} className="w-full gold-accent text-accent-foreground hover:opacity-90 h-11">
+          <Button type="submit" disabled={busy} className="w-full brand-accent text-accent-foreground hover:opacity-90 h-11">
             {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <LogIn className="h-4 w-4 mr-2" />}
             {busy ? "Signing in…" : "Sign In"}
           </Button>

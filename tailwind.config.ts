@@ -18,15 +18,17 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         display: ['"Playfair Display"', 'Georgia', 'serif'],
       },
+      // LEGACY until Phase 3: the app's theme then comes from
+      // @htl/proforma-ui/tailwind.preset and these shadcn-era entries go.
       backgroundImage: {
         'gradient-hero': 'var(--gradient-hero)',
-        'gradient-gold': 'var(--gradient-gold)',
+        'gradient-accent': 'var(--gradient-accent)',
         'gradient-card': 'var(--gradient-card)',
       },
       boxShadow: {
         elegant: 'var(--shadow-elegant)',
         soft: 'var(--shadow-soft)',
-        gold: 'var(--shadow-gold)',
+        accent: 'var(--shadow-accent)',
       },
       colors: {
         success: {

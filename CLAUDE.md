@@ -7,9 +7,13 @@ Vercel, Supabase (Postgres + RLS + Deno edge functions), M365 Graph for email.
 
 `npx vitest run` · `npx tsc -p tsconfig.app.json --noEmit` ·
 `npx tsc -p packages/proforma-core/tsconfig.json --noEmit` (strict) ·
-`npx eslint .` · `npx vite build` — all five are what
-`.github/workflows/ci.yml` runs, and all five exit 0 on main. `npm run
-test:ci` builds first so the bundle-hygiene test runs instead of skipping.
+`npx tsc -p packages/proforma-ui/tsconfig.json --noEmit` (strict) ·
+`npx eslint .` · `npx vite build` · `npm audit --omit=dev --audit-level=high`
+— all seven are what `.github/workflows/ci.yml` runs, and all seven exit 0
+on main. `npm run test:ci` builds first so the bundle-hygiene test runs
+instead of skipping. The audit step fails on advisories published after the
+last green run, so a red CI on an untouched dependency means "bump it", not
+"your change broke it".
 
 ## Where the engine lives
 
@@ -28,7 +32,33 @@ Put a business rule in the package with a test, never in a component.
 Two things are duplicated on purpose because a Deno function cannot import
 from the package: `engine/splitTiers.ts` ⇔ `send-recap/splitTiers.ts` (whole
 file) and the `RecapPayload` interfaces in `recap/payload.ts` ⇔ the top of
-`send-recap/template.ts`. A test fails if either pair drifts; edit both. There is no Deno here; `npx tsc --noEmit
+`send-recap/template.ts`. A test fails if either pair drifts; edit both.
+
+## Where the UI lives
+
+`packages/proforma-ui` (`@htl/proforma-ui`, same workspace arrangement) holds
+the design tokens and the React primitives. `src/tokens.ts` is the palette
+(hex, `PF_LIGHT`/`PF_DARK`/`PF_BRAND`); `src/tokens.css` is the same palette as
+`--pf-*` RGB-channel custom properties; `tailwind.preset.ts` maps Tailwind
+colour/font/radius/shadow names onto those variables. The package compiles
+its own stylesheet (`src/styles.css`, `@config`-bound to the package's
+Tailwind config: `pf-` prefix, preflight off, a reset scoped to `.pf-root`),
+so it drops into a host without touching the host's CSS. Hosts restyle by
+overriding tokens, never classes. Every primitive lives in `src/primitives/`
+and is shown in every state on `/design` (`DesignGallery`, team-only). The
+recap email's hex `BRAND` constants in `send-recap/template.ts` are a third
+copy of the palette; `tokens.test.ts` fails if any of the three drift.
+
+Fonts are self-hosted (`@fontsource/inter`, `@fontsource/playfair-display`,
+imported in `src/main.tsx`) because the CSP in `vercel.json` allows `style-src`
+and `font-src` from `'self'` only — the old Google Fonts `<link>` was blocked
+and production rendered in system fonts for months. Don't put the link back.
+
+Until Phase 3 the app's own pages still use the shadcn-era tokens in
+`src/index.css` (`--primary`, `.brand-accent`, the glass classes…). They are
+marked LEGACY there and go away with the pages that use them; don't add uses.
+
+There is no Deno here; `npx tsc --noEmit
 --allowImportingTsExtensions --module esnext --moduleResolution bundler
 --target es2022 --lib es2022,dom,dom.iterable --skipLibCheck --strict
 supabase/functions/<fn>/index.ts` is the closest check for an edge function.

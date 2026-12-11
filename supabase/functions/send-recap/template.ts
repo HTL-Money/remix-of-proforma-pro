@@ -64,7 +64,10 @@ const num = (n: number) => new Intl.NumberFormat("en-US").format(Math.round(isFi
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-// Brand palette
+// Brand palette. These are the design tokens in
+// packages/proforma-ui/src/tokens.ts (PF_BRAND), written out because a Deno
+// function cannot import from the package; tokens.test.ts fails if the two
+// drift. Change them there first.
 const NAVY = "#13294B";
 const GREEN = "#4F8F77";
 const MINT = "#6FBF9E";
