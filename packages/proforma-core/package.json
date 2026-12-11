@@ -1,0 +1,29 @@
+{
+  "name": "@htl/proforma-core",
+  "version": "0.1.0",
+  "description": "ProFarmA pro forma engine: split tiers, comp calculation, RETR production lookup and the recap payload. Pure TypeScript, no React, no secrets.",
+  "private": true,
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./rules": "./src/rules/index.ts",
+    "./state": "./src/state/index.ts",
+    "./retr": "./src/retr/index.ts",
+    "./recap": "./src/recap/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

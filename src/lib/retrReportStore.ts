@@ -1,62 +1,33 @@
-import { RetrParseResult } from "@/lib/retrText";
-import { annualizeLoStats, fetchLoStats, RetrDateRange, RETR_DEFAULT_RANGE } from "@/lib/retrApi";
+// Shared RETR report store. The lookup order (live API, then the team-only
+// store) is decided in @htl/proforma-core (retr/lookup); this module binds it
+// to the app's Supabase client and keeps the admin-only upload here, since
+// uploading a PDF is an app concern, not an engine one.
+
+import type { RetrParseResult, StoredRetrReport } from "@htl/proforma-core";
+import {
+  fetchRetrFromApi as fetchRetrFromApiWith, lookupProduction, RETR_DEFAULT_RANGE, type RetrDateRange,
+} from "@htl/proforma-core";
 import { requireSupabase, supabase } from "@/lib/supabaseClient";
+import { appTransport, getRetrReportWith, requireTransport } from "@/lib/proformaClient";
+
+export type { StoredRetrReport } from "@htl/proforma-core";
+export { normalizeNmls } from "@htl/proforma-core";
 
 const TABLE = "retr_reports";
 const BUCKET = "retr-reports";
 
-export interface StoredRetrReport {
-  nmls: string;
-  loName: string | null;
-  parsed: RetrParseResult;
-  pdfUrl: string | null;
-  updatedAt: string;
-}
-
-export const normalizeNmls = (raw: string): string => raw.replace(/\D/g, "");
-
-/**
- * Live RETR pull via the retr-proxy Edge Function (which holds the RETR
- * credentials server-side). Returns null for every "no live data" case —
- * credentials not yet set, NMLS unknown, network trouble — so the UI falls
- * back to the shared report store / manual PDF upload.
- */
+/** Live RETR pull; null for every "no live data" case. */
 export const fetchRetrFromApi = async (
   nmls: string,
   dateRange: RetrDateRange = RETR_DEFAULT_RANGE,
 ): Promise<StoredRetrReport | null> => {
-  const live = await fetchLoStats(nmls, dateRange);
-  if (!live) return null;
-  const parsed = annualizeLoStats(live.dto, dateRange);
-  return {
-    nmls,
-    loName: parsed.recruitName,
-    parsed,
-    pdfUrl: null,
-    updatedAt: live.fetchedAt ?? new Date().toISOString(),
-  };
+  const transport = appTransport();
+  if (!transport) return null;
+  return fetchRetrFromApiWith(transport, nmls, dateRange);
 };
 
-export const getRetrReport = async (nmls: string): Promise<StoredRetrReport | null> => {
-  const sb = requireSupabase();
-  const { data, error } = await sb
-    .from(TABLE)
-    .select("nmls, lo_name, parsed, pdf_path, updated_at")
-    .eq("nmls", nmls)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  if (!data) return null;
-  const pdfUrl = data.pdf_path
-    ? sb.storage.from(BUCKET).getPublicUrl(data.pdf_path).data.publicUrl
-    : null;
-  return {
-    nmls: data.nmls,
-    loName: data.lo_name,
-    parsed: data.parsed as RetrParseResult,
-    pdfUrl,
-    updatedAt: data.updated_at,
-  };
-};
+export const getRetrReport = (nmls: string): Promise<StoredRetrReport | null> =>
+  getRetrReportWith(requireSupabase(), nmls);
 
 /**
  * Live API first, then the shared report store. `sharedStore: false` skips
@@ -64,15 +35,10 @@ export const getRetrReport = async (nmls: string): Promise<StoredRetrReport | nu
  * signed-in team members (any role; uploads are admin-only) and the query
  * would just come back empty.
  */
-export const lookupRetrReport = async (
+export const lookupRetrReport = (
   nmls: string,
   opts?: { sharedStore?: boolean; dateRange?: RetrDateRange },
-): Promise<StoredRetrReport | null> => {
-  const live = await fetchRetrFromApi(nmls, opts?.dateRange ?? RETR_DEFAULT_RANGE);
-  if (live) return live;
-  if (opts?.sharedStore === false) return null;
-  return getRetrReport(nmls);
-};
+): Promise<StoredRetrReport | null> => lookupProduction(requireTransport(), nmls, opts);
 
 export const saveRetrReport = async (nmls: string, parsed: RetrParseResult, pdf: File): Promise<string | null> => {
   const sb = requireSupabase();
