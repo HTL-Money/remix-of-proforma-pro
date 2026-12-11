@@ -1,13 +1,12 @@
-// GoHighLevel-style dashboard in glassmorphism: KPI cards, drag-and-drop
-// recruiting pipeline board, stage distribution chart, and recent-activity
-// feed — frosted panels over the brand gradient. Shared team view.
+// The admin recruiting board: four numbers, the drag-and-drop stage columns,
+// the stage distribution and the recent-activity feed. Shared team view.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, DollarSign, Loader2, Mail, Trophy, Users } from "lucide-react";
-import {
-  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { MoreHorizontal } from "lucide-react";
+import { Badge, Button, Callout, Card, CardBody, CardHeader, Menu, Spinner, Stat, type BadgeTone } from "@htl/proforma-ui";
+import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { fmtUSD } from "@/lib/proforma";
 import { isCloudConfigured } from "@/lib/retrReportStore";
 import {
@@ -16,17 +15,11 @@ import {
 } from "@/lib/pipeline";
 import { requireSupabase } from "@/lib/supabaseClient";
 
-const MINT = "hsl(var(--success))";
+const PAGE = "mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10";
+const EYEBROW = "text-2xs font-semibold uppercase tracking-[0.12em] text-pf-ink-subtle";
 
-const KPI = ({ icon: Icon, label, value, sub }: { icon: React.ElementType; label: string; value: string; sub?: string }) => (
-  <div className="glass-panel p-5">
-    <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
-      <Icon className="h-3.5 w-3.5" style={{ color: MINT }} /> {label}
-    </div>
-    <div className="mt-2 text-2xl md:text-3xl font-bold text-white tabular-nums">{value}</div>
-    {sub && <div className="mt-1 text-xs text-white/60">{sub}</div>}
-  </div>
-);
+/** Signed and lost are the two outcomes; every stage in between is neutral. */
+const stageTone = (stage: StageKey): BadgeTone => (stage === "signed" ? "primary" : stage === "lost" ? "danger" : "neutral");
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -83,46 +76,58 @@ const Dashboard = () => {
     }
   };
 
+  const header = (
+    <PageHeader
+      eyebrow="Recruiting"
+      title="Dashboard"
+      description="Every recruit on the list by stage, with what the team has sent and moved lately."
+    />
+  );
+
   if (!configured) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="glass-panel p-6 text-sm text-white/70">
+      <div className={PAGE}>
+        {header}
+        <Callout tone="neutral">
           Supabase isn't configured, so the dashboard is unavailable. Add credentials to <code>.env</code> to enable it.
-        </div>
+        </Callout>
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-6 space-y-6">
-      <div>
-        <h1 className="font-display font-bold text-2xl text-white">Dashboard</h1>
-        <p className="text-sm text-white/65 mt-0.5">Your recruiting pipeline at a glance.</p>
-      </div>
+    <div className={PAGE}>
+      {header}
 
-      {/* KPI cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <KPI icon={DollarSign} label="Pipeline Volume" value={fmtUSD(stats.pipelineVolume, { compact: true })} sub={`${stats.activeCount} recruit${stats.activeCount === 1 ? "" : "s"} in play`} />
-        <KPI icon={Users} label="Recruits in Play" value={String(stats.activeCount)} sub={`${rows.length} total on the list`} />
-        <KPI icon={Mail} label="Pro Formas Sent" value={emailCount == null ? "—" : String(emailCount)} sub="recap emails delivered" />
-        <KPI icon={Trophy} label="Signed" value={String(stats.signedCount)} sub={`${Math.round(stats.conversionRate * 100)}% conversion · ${fmtUSD(stats.signedVolume, { compact: true })} volume`} />
-      </div>
+      {/* The four numbers. "Signed" is the one highlighted figure on the page. */}
+      <Card>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-6 lg:grid-cols-4">
+          <Stat label="Pipeline volume" value={fmtUSD(stats.pipelineVolume, { compact: true })} sub={`${stats.activeCount} recruit${stats.activeCount === 1 ? "" : "s"} in play`} />
+          <Stat label="Recruits in play" value={String(stats.activeCount)} sub={`${rows.length} total on the list`} />
+          <Stat label="Pro formas sent" value={emailCount == null ? "—" : String(emailCount)} sub="recap emails delivered" />
+          <Stat label="Signed" value={String(stats.signedCount)} sub={`${Math.round(stats.conversionRate * 100)}% conversion · ${fmtUSD(stats.signedVolume, { compact: true })} volume`} emphasis />
+        </div>
+      </Card>
 
       {/* Pipeline board */}
-      <section className="space-y-2">
-        <h2 className="text-xs font-bold text-white/70 uppercase tracking-[0.14em]">Pipeline</h2>
+      <section className="flex flex-col gap-2">
+        <h2 className={EYEBROW}>Pipeline</h2>
         {loading ? (
-          <div className="glass-panel p-10 text-center text-white/60"><Loader2 className="h-5 w-5 animate-spin inline" /></div>
+          <Card className="flex justify-center py-10">
+            <Spinner label="Loading the pipeline" />
+          </Card>
         ) : rows.length === 0 ? (
-          <div className="glass-panel p-8 text-sm text-white/60 text-center">
+          <Callout tone="neutral">
             No recruits yet — import your target list on the Targets page and everyone appears here in the “Target” stage.
-          </div>
+          </Callout>
         ) : (
           <div className="overflow-x-auto pb-2">
-            <div className="flex gap-3 min-w-max">
+            <div className="flex min-w-max gap-3">
               {ALL_STAGES.map(stage => (
-                <div
+                <Card
                   key={stage.key}
+                  variant="subtle"
+                  padding="sm"
                   data-stage={stage.key}
                   onDragOver={e => { e.preventDefault(); setOverStage(stage.key); }}
                   onDragLeave={() => setOverStage(s => (s === stage.key ? null : s))}
@@ -134,107 +139,110 @@ const Dashboard = () => {
                     if (t) move(t, stage.key);
                     setDragNmls(null);
                   }}
-                  className={`w-60 shrink-0 glass-subtle flex flex-col max-h-[520px] transition-colors ${
-                    overStage === stage.key ? "!border-[hsl(var(--success))]" : ""
-                  } ${stage.key === "lost" ? "opacity-75" : ""}`}
+                  className={cn(
+                    "flex max-h-[32rem] w-64 min-w-[16rem] shrink-0 flex-col",
+                    overStage === stage.key && "ring-2 ring-pf-accent",
+                    stage.key === "lost" && "opacity-75",
+                  )}
                 >
-                  <div className="px-3 py-2.5 flex items-center justify-between border-b border-white/10">
-                    <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-white/80">{stage.label}</span>
-                    <span className="text-[11px] font-semibold rounded-full glass-chip text-white px-2 py-0.5 tabular-nums">
-                      {groups[stage.key].length}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 border-b border-pf-border pb-2">
+                    <h3 className={EYEBROW}>{stage.label}</h3>
+                    <span className="text-xs font-semibold tabular-nums text-pf-ink-muted">{groups[stage.key].length}</span>
                   </div>
-                  <div className="p-2 space-y-2 overflow-y-auto">
-                    {groups[stage.key].map(t => (
-                      <div
-                        key={t.nmls}
-                        draggable
-                        onDragStart={e => { setDragNmls(t.nmls); e.dataTransfer.setData("text/nmls", t.nmls); e.dataTransfer.effectAllowed = "move"; }}
-                        onDragEnd={() => setDragNmls(null)}
-                        className="rounded-lg bg-white/10 backdrop-blur-md border border-white/15 p-3 shadow-sm cursor-grab active:cursor-grabbing space-y-1 hover:bg-white/[0.14] transition-colors"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <p className="text-sm font-semibold text-white leading-tight">{t.name || `NMLS ${t.nmls}`}</p>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger
-                              aria-label={`Move ${t.name || t.nmls} to another stage`}
-                              className="text-white/60 hover:text-white text-xs px-1 -mr-1 shrink-0"
-                            >
-                              ⋯
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              {ALL_STAGES.filter(s => s.key !== t.stage).map(s => (
-                                <DropdownMenuItem key={s.key} onClick={() => move(t, s.key)}>
-                                  Move to {s.label}
-                                </DropdownMenuItem>
-                              ))}
-                              <DropdownMenuItem onClick={() => navigate(`/calculator?nmls=${t.nmls}`)}>
-                                Open pro forma
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </div>
-                        <p className="text-xs text-white/60">
-                          {t.annualVolume ? fmtUSD(t.annualVolume, { compact: true }) : "—"}
-                          {t.city ? ` · ${t.city}${t.state ? `, ${t.state}` : ""}` : ""}
-                        </p>
-                        <p className="text-[10px] text-white/60 tabular-nums">NMLS {t.nmls}</p>
-                      </div>
-                    ))}
+                  <div className="-mx-1 mt-2 flex flex-col gap-2 overflow-y-auto px-1 pb-1">
+                    {groups[stage.key].map(t => {
+                      const name = t.name || `NMLS ${t.nmls}`;
+                      return (
+                        <Card
+                          key={t.nmls}
+                          padding="sm"
+                          draggable
+                          onDragStart={e => { setDragNmls(t.nmls); e.dataTransfer.setData("text/nmls", t.nmls); e.dataTransfer.effectAllowed = "move"; }}
+                          onDragEnd={() => setDragNmls(null)}
+                          className="flex cursor-grab flex-col gap-1 active:cursor-grabbing"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="min-w-0 text-sm font-semibold leading-tight text-pf-ink">{name}</p>
+                            <Menu
+                              trigger={
+                                <Button variant="ghost" size="icon" aria-label={`Actions for ${name}`} className="-my-2 -mr-2 shrink-0">
+                                  <MoreHorizontal aria-hidden="true" />
+                                </Button>
+                              }
+                              items={[
+                                ...ALL_STAGES.filter(s => s.key !== t.stage).map(s => ({
+                                  label: `Move to ${s.label}`,
+                                  onSelect: () => move(t, s.key),
+                                  danger: s.key === "lost",
+                                })),
+                                { label: "Open pro forma", onSelect: () => navigate(`/calculator?nmls=${t.nmls}`) },
+                              ]}
+                            />
+                          </div>
+                          <p className="text-xs text-pf-ink-muted">
+                            {t.annualVolume ? fmtUSD(t.annualVolume, { compact: true }) : "—"}
+                            {t.city ? ` · ${t.city}${t.state ? `, ${t.state}` : ""}` : ""}
+                          </p>
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-2xs tabular-nums text-pf-ink-subtle">NMLS {t.nmls}</p>
+                            <Badge tone={stageTone(t.stage)}>{stage.label}</Badge>
+                          </div>
+                        </Card>
+                      );
+                    })}
                     {groups[stage.key].length === 0 && (
-                      <p className="text-xs text-white/65 text-center py-4">Drop a card here</p>
+                      <p className="py-4 text-center text-xs text-pf-ink-subtle">Drop a card here</p>
                     )}
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           </div>
         )}
       </section>
 
-      {/* Stage chart + activity feed */}
-      <div className="grid lg:grid-cols-2 gap-4">
-        <section className="glass-panel p-5 space-y-3">
-          <h2 className="text-xs font-bold text-white/70 uppercase tracking-[0.14em]">Recruits by Stage</h2>
-          <div className="space-y-2" role="img" aria-label={`Recruits by stage: ${STAGES.map(s => `${s.label} ${groups[s.key].length}`).join(", ")}`}>
-            {STAGES.map(s => (
-              <div key={s.key} className="flex items-center gap-2">
-                <span className="w-28 shrink-0 text-xs text-white/65">{s.label}</span>
-                <div className="flex-1 h-4 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{ width: `${Math.max(groups[s.key].length === 0 ? 0 : 4, (groups[s.key].length / maxStageCount) * 100)}%`, background: MINT }}
-                  />
+      {/* Stage distribution + activity feed */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card as="section">
+          <CardHeader title="Recruits by stage" />
+          <CardBody>
+            <div className="flex flex-col gap-2" role="img" aria-label={`Recruits by stage: ${STAGES.map(s => `${s.label} ${groups[s.key].length}`).join(", ")}`}>
+              {STAGES.map(s => (
+                <div key={s.key} className="flex items-center gap-2">
+                  <span className="w-28 shrink-0 text-xs text-pf-ink-muted">{s.label}</span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-sm bg-pf-surface-2">
+                    <div
+                      className="h-full rounded-sm bg-pf-primary"
+                      style={{ width: `${Math.max(groups[s.key].length === 0 ? 0 : 4, (groups[s.key].length / maxStageCount) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="w-6 text-right text-xs font-semibold tabular-nums text-pf-ink">{groups[s.key].length}</span>
                 </div>
-                <span className="w-6 text-right text-xs font-semibold text-white tabular-nums">{groups[s.key].length}</span>
-              </div>
-            ))}
-          </div>
-          {stats.lostCount > 0 && (
-            <p className="text-xs text-white/60">{stats.lostCount} marked lost (not shown in funnel).</p>
-          )}
-        </section>
-
-        <section className="glass-panel p-5 space-y-3">
-          <h2 className="text-xs font-bold text-white/70 uppercase tracking-[0.14em] flex items-center gap-2">
-            <Activity className="h-4 w-4" style={{ color: MINT }} /> Recent Activity
-          </h2>
-          {activity.length === 0 ? (
-            <p className="text-sm text-white/65 py-4">Activity shows up here as your team saves pro formas, sends recaps, and moves recruits.</p>
-          ) : (
-            <ul className="space-y-2.5">
-              {activity.map((a, i) => (
-                <li key={i} className="flex items-start gap-2 text-sm">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full shrink-0" style={{ background: MINT }} />
-                  <span className="min-w-0">
-                    <span className="text-white/85">{a.text}</span>
-                    <span className="block text-[11px] text-white/60">{new Date(a.at).toLocaleString()}</span>
-                  </span>
-                </li>
               ))}
-            </ul>
-          )}
-        </section>
+            </div>
+            {stats.lostCount > 0 && (
+              <p className="text-xs text-pf-ink-subtle">{stats.lostCount} marked lost (not shown in funnel).</p>
+            )}
+          </CardBody>
+        </Card>
+
+        <Card as="section">
+          <CardHeader title="Recent activity" />
+          <CardBody>
+            {activity.length === 0 ? (
+              <p className="text-sm text-pf-ink-muted">Activity shows up here as your team saves pro formas, sends recaps, and moves recruits.</p>
+            ) : (
+              <ul className="divide-y divide-pf-border">
+                {activity.map((a, i) => (
+                  <li key={i} className="flex flex-col gap-0.5 py-2 text-sm first:pt-0 last:pb-0">
+                    <span className="text-pf-ink">{a.text}</span>
+                    <span className="text-2xs tabular-nums text-pf-ink-subtle">{new Date(a.at).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );

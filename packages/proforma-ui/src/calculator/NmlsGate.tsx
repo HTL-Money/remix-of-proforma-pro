@@ -42,6 +42,8 @@ export function NmlsGate({
   const [nmls, setNmls] = React.useState("");
   const [bps, setBps] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
+  // The page's one h1 when it is the page; a section heading when inline.
+  const Heading = fullScreen ? "h1" : "h2";
 
   const submit = () => {
     const clean = normalizeNmls(nmls);
@@ -59,7 +61,7 @@ export function NmlsGate({
         <div className="pf-flex pf-flex-col pf-items-center pf-gap-4 pf-text-center">
           {logo}
           <div className="pf-flex pf-flex-col pf-gap-1.5">
-            <h1 className="pf-font-display pf-text-3xl pf-font-semibold pf-leading-tight pf-text-primary-fg md:pf-text-4xl">{title}</h1>
+            <Heading className="pf-font-display pf-text-3xl pf-font-semibold pf-leading-tight pf-text-primary-fg md:pf-text-4xl">{title}</Heading>
             <p className="pf-text-sm pf-text-primary-fg/75">{subtitle}</p>
           </div>
         </div>

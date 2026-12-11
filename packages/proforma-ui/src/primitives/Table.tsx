@@ -9,10 +9,11 @@ export interface TableProps extends React.TableHTMLAttributes<HTMLTableElement> 
 /**
  * The ledger. Numbers right-aligned in tabular figures (`numeric`), a hairline
  * between rows, no zebra striping, no vertical rules. Wraps itself in a
- * horizontal scroller so a six-column table survives a phone.
+ * horizontal scroller, with a scroll shadow on whichever edge has more table
+ * past it, so a six-column table survives a phone and says so.
  */
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(({ className, wrapperClassName, ...props }, ref) => (
-  <div className={cn("pf-w-full pf-overflow-x-auto", wrapperClassName)}>
+  <div className={cn("pf-scroll-x pf-w-full pf-overflow-x-auto", wrapperClassName)}>
     <table ref={ref} className={cn("pf-w-full pf-caption-bottom pf-text-sm pf-text-ink", className)} {...props} />
   </div>
 ));

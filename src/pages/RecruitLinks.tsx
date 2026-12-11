@@ -6,10 +6,40 @@
 // recap, send-recap resolves the token and fires the LO's 90-day HTL5
 // sourcing claim — same first-sender-wins rules as a direct send.
 import { useEffect, useState } from "react";
-import { Check, CheckCircle2, Copy, Link2, Loader2, Plus, Send, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Check, Copy, Plus, Send, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Button,
+  Callout,
+  Card,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Field,
+  Input,
+  Spinner,
+  Stat,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@htl/proforma-ui";
+import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { bpsToSplit } from "@/lib/bps";
@@ -53,13 +83,13 @@ interface SendReceipt {
 const RecruitLinks = () => {
   const configured = isCloudConfigured();
   const { user, isAdmin } = useAuth();
-  const [mode, setMode] = useState<"share" | "send">("share");
   const [rows, setRows] = useState<LinkRow[]>([]);
   const [loading, setLoading] = useState(true);
-  // Admin-only two-tap delete for messed-up links (wrong recruit email, tests).
-  // Deleting a link never claws back a claim already recorded via it — that
-  // history lives in lo_sourcing; this only stops FUTURE uses of the URL.
-  const [deleteArmToken, setDeleteArmToken] = useState<string | null>(null);
+  // Admin-only delete for messed-up links (wrong recruit email, tests), behind
+  // a confirmation. Deleting a link never claws back a claim already recorded
+  // via it — that history lives in lo_sourcing; this only stops FUTURE uses
+  // of the URL.
+  const [pendingDelete, setPendingDelete] = useState<LinkRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const handleDeleteLink = async (row: LinkRow) => {
@@ -72,13 +102,15 @@ const RecruitLinks = () => {
       toast({ title: "Couldn't delete", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
     } finally {
       setDeleting(false);
-      setDeleteArmToken(null);
+      setPendingDelete(null);
     }
   };
+  const [createOpen, setCreateOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
-  // "Send It Now" form state
+  // "Send it now" form state
+  const [sendOpen, setSendOpen] = useState(false);
   const [sendNmls, setSendNmls] = useState("");
   const [sendEmail, setSendEmail] = useState("");
   const [sendName, setSendName] = useState("");
@@ -88,8 +120,8 @@ const RecruitLinks = () => {
   // Non-blocking heads-up when the entered NMLS already carries someone
   // else's unexpired HTL5 claim — teaches first-sender-wins where it matters.
   const [claimWarning, setClaimWarning] = useState<string | null>(null);
-  // Token of the just-created link — highlights its row and drives the
-  // "created" success state on the form.
+  // Token of the just-created link — highlights its row and shows the URL
+  // above the list so it can be copied by hand.
   const [justCreated, setJustCreated] = useState<string | null>(null);
   const [copiedToken, setCopiedToken] = useState<string | null>(null);
 
@@ -154,6 +186,7 @@ const RecruitLinks = () => {
       setJustCreated(token);
       setEmail("");
       setName("");
+      setCreateOpen(false);
       const copied = await copyToClipboard(purl(token));
       toast({
         title: copied ? "Link created & copied" : "Link created",
@@ -259,17 +292,18 @@ const RecruitLinks = () => {
         }
         setSendNmls(""); setSendEmail(""); setSendName(""); setSendBps("");
         setClaimWarning(null);
+        setSendOpen(false);
         return;
       }
 
       // Live production pull — a direct send is only worth sending with real
-      // numbers. No data → point the LO at Share a Link so the recruit can
-      // enter production themselves.
+      // numbers. No data → point the LO at a link so the recruit can enter
+      // production themselves.
       const report = await lookupRetrReport(nmls, { sharedStore: true });
       if (!report) {
         toast({
           title: "No production data found for that NMLS",
-          description: "Use \"Share a Link\" instead — the recruit can enter their production themselves.",
+          description: "Create a link instead — the recruit can enter their production themselves.",
           variant: "destructive",
         });
         return;
@@ -309,246 +343,255 @@ const RecruitLinks = () => {
     }
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-5">
-      <div>
-        <h1 className="font-display font-bold text-2xl text-white">Recruit Links</h1>
-        <p className="text-sm text-white/65 mt-0.5">
-          Share a personalized link, or send the full recap yourself right now. Either way, the
-          90-day HTL5 sourcing claim is yours — first link or send to reach them wins, same as always.
-        </p>
-      </div>
+  // Admins send the full recap directly; everyone else sends the figure-free
+  // invite. The dialog says which, so the label matches what goes out.
+  const directSend = isAdmin === true;
 
-      {!configured ? (
-        <div className="glass-panel p-6 text-sm text-white/70">
-          Supabase isn't configured, so recruit links are unavailable.
-        </div>
-      ) : (
-        <>
-          <div className="flex gap-2">
-            <Button
-              variant={mode === "share" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setMode("share")}
-            >
-              <Link2 className="h-3.5 w-3.5 mr-1" /> Share a Link
-            </Button>
-            <Button
-              variant={mode === "send" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setMode("send")}
-            >
-              <Send className="h-3.5 w-3.5 mr-1" /> Send It Now
-            </Button>
-          </div>
-
-          {mode === "send" && (
-            <section className="glass-panel p-5">
-              {receipt ? (
-                <div className="space-y-4">
-                  <div className="flex items-start gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm text-white/90">
-                    <CheckCircle2 className="h-4 w-4 mt-0.5 shrink-0" style={{ color: "hsl(var(--success))" }} />
-                    <span>
-                      Full recap sent to <span className="font-medium">{receipt.to}</span>
-                      {receipt.recruitName ? <> for <span className="font-medium">{receipt.recruitName}</span></> : null} — you're
-                      BCC'd, and the 90-day claim is recorded. See <span className="font-medium">Submissions</span> for the record.
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-6 text-sm">
-                    <div>
-                      <div className="text-white/50 text-xs uppercase tracking-wider">Final LO Net (modeled)</div>
-                      <div className="text-lg font-semibold" style={{ color: "hsl(var(--success))" }}>{fmtUSD(receipt.finalLoNet)}</div>
-                    </div>
-                    {receipt.gainAnnual != null && (
-                      <div>
-                        <div className="text-white/50 text-xs uppercase tracking-wider">Gain vs Current</div>
-                        <div className="text-lg font-semibold text-white/90">+{fmtUSD(receipt.gainAnnual)}</div>
-                      </div>
-                    )}
-                  </div>
-                  <Button variant="outline" size="sm" onClick={() => setReceipt(null)}>
-                    <Send className="h-3.5 w-3.5 mr-1" /> Send another
-                  </Button>
-                </div>
-              ) : (
-                <form
-                  className="space-y-3"
-                  onSubmit={e => { e.preventDefault(); sendNow(); }}
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-white/80">Recruit's NMLS</Label>
-                      <Input
-                        inputMode="numeric"
-                        value={sendNmls}
-                        onChange={e => setSendNmls(e.target.value)}
-                        onBlur={checkExistingClaim}
-                        placeholder="e.g. 123456"
-                        disabled={sending}
-                        className="bg-white text-foreground"
-                      />
-                      {claimWarning && <p className="text-xs" style={{ color: "hsl(var(--warning))" }}>⚠️ {claimWarning}</p>}
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-white/80">Recruit's email</Label>
-                      <Input
-                        type="email"
-                        inputMode="email"
-                        value={sendEmail}
-                        onChange={e => setSendEmail(e.target.value)}
-                        placeholder="recruit@example.com"
-                        disabled={sending}
-                        className="bg-white text-foreground"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-white/80">Recruit's name (optional)</Label>
-                      <Input
-                        value={sendName}
-                        onChange={e => setSendName(e.target.value)}
-                        placeholder="Jane Smith"
-                        disabled={sending}
-                        className="bg-white text-foreground"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs text-white/80">Their current comp in BPS (optional)</Label>
-                      <Input
-                        inputMode="numeric"
-                        value={sendBps}
-                        onChange={e => setSendBps(e.target.value)}
-                        placeholder="e.g. 200 — powers the side-by-side"
-                        disabled={sending}
-                        className="bg-white text-foreground"
-                      />
-                    </div>
-                  </div>
-                  <p className="text-xs text-white/50">
-                    Pulls their live production, builds the full recap (visual, Word report, deck),
-                    and emails it to them immediately. You're automatically BCC'd and credited.
-                  </p>
-                  <Button type="submit" disabled={sending} className="gold-accent text-accent-foreground hover:opacity-90">
-                    {sending ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Send className="h-4 w-4 mr-1" />}
-                    {sending ? "Sending…" : "Generate & Send"}
-                  </Button>
-                </form>
-              )}
-            </section>
-          )}
-
-          {mode === "share" && (
-          <section className="glass-panel p-5">
-            <form
-              className="grid grid-cols-1 md:grid-cols-[1fr_1fr_auto] gap-3 items-end"
-              onSubmit={e => { e.preventDefault(); create(); }}
-            >
-              <div className="space-y-1.5">
-                <Label className="text-xs text-white/80">Recruit's email</Label>
+  const sendDialog = (
+    <Dialog open={sendOpen} onOpenChange={o => { setSendOpen(o); if (!o) setReceipt(null); }}>
+      <DialogTrigger asChild>
+        <Button variant="secondary">
+          <Send aria-hidden="true" /> Send it now
+        </Button>
+      </DialogTrigger>
+      <DialogContent size="md">
+        {receipt ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Recap sent</DialogTitle>
+              <DialogDescription>
+                Full recap sent to <span className="font-medium text-pf-ink">{receipt.to}</span>
+                {receipt.recruitName ? <> for <span className="font-medium text-pf-ink">{receipt.recruitName}</span></> : null} — you're
+                BCC'd, and the 90-day claim is recorded. See <span className="font-medium text-pf-ink">Submissions</span> for the record.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-wrap gap-8">
+              <Stat label="Final LO net (modeled)" value={fmtUSD(receipt.finalLoNet)} emphasis />
+              {receipt.gainAnnual != null ? <Stat label="Gain vs current" value={`+${fmtUSD(receipt.gainAnnual)}`} /> : null}
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="ghost">Done</Button>
+              </DialogClose>
+              <Button variant="secondary" onClick={() => setReceipt(null)}>
+                <Send aria-hidden="true" /> Send another
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <form noValidate onSubmit={e => { e.preventDefault(); void sendNow(); }}>
+            <DialogHeader>
+              <DialogTitle>Send it now</DialogTitle>
+              <DialogDescription>
+                {directSend
+                  ? "Pulls their live production, builds the full recap (visual, Word report, deck) and emails it to them now. You're BCC'd and credited."
+                  : "Emails a figure-free invitation; the pro forma unlocks the moment they click it. Replies come to you."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Recruit's NMLS">
+                <Input
+                  inputMode="numeric"
+                  value={sendNmls}
+                  onChange={e => setSendNmls(e.target.value)}
+                  onBlur={checkExistingClaim}
+                  placeholder="e.g. 123456"
+                  disabled={sending}
+                />
+              </Field>
+              <Field label="Recruit's email">
                 <Input
                   type="email"
                   inputMode="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  value={sendEmail}
+                  onChange={e => setSendEmail(e.target.value)}
                   placeholder="recruit@example.com"
-                  disabled={creating}
-                  className="bg-white text-foreground"
+                  disabled={sending}
                 />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-xs text-white/80">Recruit's name (optional)</Label>
+              </Field>
+              <Field label="Recruit's name (optional)">
+                <Input value={sendName} onChange={e => setSendName(e.target.value)} placeholder="Jane Smith" disabled={sending} />
+              </Field>
+              <Field label="Their current comp (optional)" hint="Powers the side-by-side comparison.">
                 <Input
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  placeholder="Jane Smith"
-                  disabled={creating}
-                  className="bg-white text-foreground"
+                  inputMode="numeric"
+                  value={sendBps}
+                  onChange={e => setSendBps(e.target.value)}
+                  placeholder="e.g. 200"
+                  trailing="BPS"
+                  disabled={sending}
                 />
-              </div>
-              <Button type="submit" disabled={creating} className="gold-accent text-accent-foreground hover:opacity-90">
-                {creating ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : <Plus className="h-4 w-4 mr-1" />}
-                Create link
+              </Field>
+              {claimWarning ? (
+                <Callout tone="warning" role="status" className="sm:col-span-2">
+                  {claimWarning}
+                </Callout>
+              ) : null}
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="ghost" disabled={sending}>Cancel</Button>
+              </DialogClose>
+              <Button type="submit" variant="accent" loading={sending}>
+                {sending ? null : <Send aria-hidden="true" />}
+                {sending ? "Sending" : directSend ? "Generate and send" : "Send invite"}
               </Button>
-            </form>
-            {justCreated && (
-              <div className="mt-4 flex flex-wrap items-center gap-2 rounded-md border border-success/40 bg-success/10 px-3 py-2 text-sm">
-                <Link2 className="h-4 w-4 shrink-0" style={{ color: "hsl(var(--success))" }} />
-                <code className="text-white/90 break-all">{purl(justCreated)}</code>
-                <Button size="sm" variant="outline" onClick={() => copyRow(justCreated)} className="ml-auto">
-                  {copiedToken === justCreated ? <Check className="h-3.5 w-3.5 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
-                  Copy
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+
+  const createDialog = (
+    <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <DialogTrigger asChild>
+        <Button>
+          <Plus aria-hidden="true" /> Create link
+        </Button>
+      </DialogTrigger>
+      <DialogContent size="sm">
+        <form noValidate onSubmit={e => { e.preventDefault(); void create(); }}>
+          <DialogHeader>
+            <DialogTitle>Create a link</DialogTitle>
+            <DialogDescription>
+              A personal link for one recruit. When they email themselves a pro forma through it, the 90-day claim is yours.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-4">
+            <Field label="Recruit's email">
+              <Input
+                type="email"
+                inputMode="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="recruit@example.com"
+                disabled={creating}
+              />
+            </Field>
+            <Field label="Recruit's name (optional)">
+              <Input value={name} onChange={e => setName(e.target.value)} placeholder="Jane Smith" disabled={creating} />
+            </Field>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="ghost" disabled={creating}>Cancel</Button>
+            </DialogClose>
+            <Button type="submit" loading={creating}>
+              {creating ? "Creating" : "Create link"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+      <PageHeader
+        eyebrow="Recruiting"
+        title="Recruit links"
+        description="Share a personal link or send the recap yourself; the first link or send to reach a recruit holds the 90-day HTL5 claim."
+        actions={configured ? <>{sendDialog}{createDialog}</> : undefined}
+      />
+
+      {!configured ? (
+        <Callout tone="neutral">Supabase isn't configured, so recruit links are unavailable.</Callout>
+      ) : (
+        <Card className="flex flex-col gap-4">
+          {justCreated ? (
+            <Callout tone="success">
+              <div className="flex flex-wrap items-center gap-2">
+                <code className="min-w-0 flex-1 break-all text-xs">{purl(justCreated)}</code>
+                <Button size="sm" variant="secondary" onClick={() => copyRow(justCreated)}>
+                  {copiedToken === justCreated ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Copy
                 </Button>
               </div>
-            )}
-          </section>
-          )}
+            </Callout>
+          ) : null}
 
-          {mode === "share" && (
-          <section className="glass-panel p-0 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-white/65 border-b border-white/10">
-                    <th className="py-3 px-4 font-semibold">Recruit</th>
-                    <th className="py-3 px-2 font-semibold">Link</th>
-                    <th className="py-3 px-2 font-semibold">Created By</th>
-                    <th className="py-3 px-2 font-semibold">Created</th>
-                    <th className="py-3 px-2 font-semibold">Uses</th>
-                    <th className="py-3 px-4 font-semibold text-right">Last Used</th>
-                    {isAdmin === true && <th className="py-3 px-2" aria-label="Actions" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr><td colSpan={7} className="py-10 text-center text-white/65"><Loader2 className="h-5 w-5 animate-spin inline" /></td></tr>
-                  ) : rows.length === 0 ? (
-                    <tr><td colSpan={7} className="py-10 text-center text-white/65">No recruit links yet — create the first one above.</td></tr>
-                  ) : rows.map(r => (
-                    <tr key={r.token} className={`border-b border-white/[0.07] hover:bg-white/[0.05] ${r.token === justCreated ? "bg-white/[0.06]" : ""}`}>
-                      <td className="py-3 px-4">
-                        <div className="font-medium text-white">{r.recruitName ?? "—"}</div>
-                        <div className="text-white/65">{r.recruitEmail}</div>
-                      </td>
-                      <td className="px-2 whitespace-nowrap">
-                        <Button size="sm" variant="outline" onClick={() => copyRow(r.token)}>
-                          {copiedToken === r.token ? <Check className="h-3.5 w-3.5 mr-1" /> : <Copy className="h-3.5 w-3.5 mr-1" />}
-                          Copy link
-                        </Button>
-                      </td>
-                      <td className="px-2 text-white/65">{r.createdByEmail ?? r.createdBy.slice(0, 8)}</td>
-                      <td className="px-2 text-white/65 whitespace-nowrap">{new Date(r.createdAt).toLocaleDateString()}</td>
-                      <td className="px-2 text-white/85 tabular-nums">{r.useCount}</td>
-                      <td className="px-4 text-right text-white/65 whitespace-nowrap">
-                        {r.lastUsedAt ? new Date(r.lastUsedAt).toLocaleString() : "—"}
-                      </td>
-                      {isAdmin === true && (
-                        <td className="px-2 text-right whitespace-nowrap">
-                          {deleteArmToken === r.token ? (
-                            <Button variant="destructive" size="sm" disabled={deleting} onClick={() => handleDeleteLink(r)}>
-                              Confirm
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              disabled={deleting}
-                              onClick={() => setDeleteArmToken(r.token)}
-                              className="text-destructive hover:bg-destructive/10"
-                              aria-label={`Delete link for ${r.recruitEmail}`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          {loading ? (
+            <div className="flex justify-center py-10">
+              <Spinner label="Loading recruit links" />
             </div>
-          </section>
+          ) : rows.length === 0 ? (
+            <p className="py-6 text-center text-sm text-pf-ink-muted">No recruit links yet — create the first one with the button above.</p>
+          ) : (
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Recruit</TableHeader>
+                  <TableHeader>Link</TableHeader>
+                  <TableHeader>Created by</TableHeader>
+                  <TableHeader numeric>Created</TableHeader>
+                  <TableHeader numeric>Uses</TableHeader>
+                  <TableHeader numeric>Last used</TableHeader>
+                  {isAdmin === true ? <TableHeader aria-label="Actions" /> : null}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {rows.map(r => (
+                  <TableRow key={r.token} selected={r.token === justCreated}>
+                    <TableCell>
+                      <div className="font-medium text-pf-ink">{r.recruitName ?? "—"}</div>
+                      <div className="text-xs text-pf-ink-muted">{r.recruitEmail}</div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Button size="sm" variant="secondary" onClick={() => copyRow(r.token)}>
+                        {copiedToken === r.token ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />} Copy link
+                      </Button>
+                    </TableCell>
+                    <TableCell className="text-pf-ink-muted">{r.createdByEmail ?? r.createdBy.slice(0, 8)}</TableCell>
+                    <TableCell numeric className="text-pf-ink-muted">{new Date(r.createdAt).toLocaleDateString()}</TableCell>
+                    <TableCell numeric>{r.useCount}</TableCell>
+                    <TableCell numeric className="text-pf-ink-muted">
+                      {r.lastUsedAt ? new Date(r.lastUsedAt).toLocaleString() : "—"}
+                    </TableCell>
+                    {isAdmin === true ? (
+                      <TableCell className="whitespace-nowrap text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          disabled={deleting}
+                          onClick={() => setPendingDelete(r)}
+                          aria-label={`Delete link for ${r.recruitEmail}`}
+                        >
+                          <Trash2 className="text-pf-danger" aria-hidden="true" />
+                        </Button>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
-        </>
+        </Card>
       )}
+
+      {/* One confirmation for the whole list; the row to delete is held in state. */}
+      <AlertDialog open={pendingDelete !== null} onOpenChange={o => { if (!o && !deleting) setPendingDelete(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this link?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The link for {pendingDelete?.recruitEmail} stops working. A claim already recorded through it is kept.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              loading={deleting}
+              onClick={e => {
+                // Keep the dialog open (and its button busy) until the delete settles.
+                e.preventDefault();
+                if (pendingDelete) void handleDeleteLink(pendingDelete);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import * as React from "react";
-import { CORR_FEE, fmtUSD, periodLabel, type Bucket, type ChannelKey, type Ledger } from "@htl/proforma-core";
+import { CORR_FEE, fmtUSD, periodLabel, type Bucket, type ChannelKey, type Ledger, type LedgerFormat, type LedgerRow } from "@htl/proforma-core";
 import { cn } from "../cn";
 import { Card, Label, Segmented, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../primitives";
 import { fmtDiff, fmtLedger, fmtSignedUSD } from "./format";
@@ -53,6 +53,14 @@ export function ChannelStrategy({ corrActive, buckets, onCorrEnabled, onBucketAc
   );
 }
 
+/** A today / Hometown cell. Volume reads compact ("$48M") so the row fits. */
+const fmtCell = (key: LedgerRow["key"], value: number | null, format: LedgerFormat): string =>
+  key === "volume" && value != null ? fmtUSD(value, { compact: true }) : fmtLedger(value, format);
+
+/** The difference is bold ink; a loss is the only red on the screen; "—" is quiet. */
+const diffClass = (diff: number | null): string | undefined =>
+  diff == null ? "pf-font-normal pf-text-ink-subtle" : diff < 0 ? "pf-text-danger" : undefined;
+
 export interface ComparisonLedgerProps {
   ledger: Ledger;
   /** Controls for the channel strategy; omit to show the ledger alone. */
@@ -99,13 +107,15 @@ export function ComparisonLedger({ ledger, channel, strategyLabel, children, id 
 
       {channel ? <ChannelStrategy {...channel} /> : null}
 
-      <Table>
+      {/* Flush with the card edges, and the volume row compact ($48M): the
+          ledger has to fit a half-width column without scrolling. */}
+      <Table wrapperClassName="pf-hidden sm:pf-block">
         <TableHead>
           <TableRow>
-            <TableHeader>Metric</TableHeader>
+            <TableHeader className="pf-pl-0">Metric</TableHeader>
             <TableHeader numeric>Today</TableHeader>
             <TableHeader numeric>At Hometown</TableHeader>
-            <TableHeader numeric emphasis>
+            <TableHeader numeric emphasis className="pf-pr-0">
               Difference
             </TableHeader>
           </TableRow>
@@ -113,18 +123,51 @@ export function ComparisonLedger({ ledger, channel, strategyLabel, children, id 
         <TableBody>
           {ledger.rows.map(r => (
             <TableRow key={r.key}>
-              <TableCell className="pf-text-ink-muted">{r.label}</TableCell>
+              <TableCell className="pf-pl-0 pf-text-ink-muted">{r.label}</TableCell>
               <TableCell numeric className={cn(r.today == null && "pf-text-ink-subtle")}>
-                {fmtLedger(r.today, r.format)}
+                {fmtCell(r.key, r.today, r.format)}
               </TableCell>
-              <TableCell numeric>{fmtLedger(r.htl, r.format)}</TableCell>
-              <TableCell numeric emphasis className={cn(r.diff == null && "pf-font-normal pf-text-ink-subtle", r.diff != null && r.diff < 0 && "pf-text-danger")}>
+              <TableCell numeric>{fmtCell(r.key, r.htl, r.format)}</TableCell>
+              <TableCell numeric emphasis className={cn("pf-pr-0", diffClass(r.diff))}>
                 {fmtDiff(r.diff, r.format)}
               </TableCell>
             </TableRow>
           ))}
         </TableBody>
       </Table>
+
+      {/* On a phone four columns cannot fit without scrolling, and a
+          scrolling ledger hides its own point. Same rows as a list: metric
+          and difference on one line, today to Hometown underneath. */}
+      <div className="sm:pf-hidden">
+        <div className="pf-flex pf-items-baseline pf-justify-between pf-gap-3 pf-border-b pf-border-border pf-pb-2 pf-text-2xs pf-font-semibold pf-uppercase pf-tracking-[0.08em] pf-text-ink-subtle">
+          <span>Today to Hometown</span>
+          <span className="pf-text-ink">Difference</span>
+        </div>
+        <ul className="pf-divide-y pf-divide-border" aria-label="Comparison by metric">
+          {ledger.rows.map(r => (
+            <li key={r.key} className="pf-flex pf-items-baseline pf-justify-between pf-gap-4 pf-py-3">
+              <div className="pf-min-w-0">
+                <div className="pf-text-sm pf-text-ink">{r.label}</div>
+                <div className="pf-text-xs pf-tabular-nums pf-text-ink-muted">
+                  {r.today != null ? (
+                    <>
+                      <span className="pf-sr-only">Today </span>
+                      {fmtCell(r.key, r.today, r.format)}
+                      <span aria-hidden="true"> → </span>
+                      <span className="pf-sr-only">, at Hometown </span>
+                    </>
+                  ) : (
+                    <span className="pf-sr-only">At Hometown </span>
+                  )}
+                  {fmtCell(r.key, r.htl, r.format)}
+                </div>
+              </div>
+              <div className={cn("pf-shrink-0 pf-text-sm pf-font-semibold pf-tabular-nums pf-text-ink", diffClass(r.diff))}>{fmtDiff(r.diff, r.format)}</div>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       {children}
     </Card>

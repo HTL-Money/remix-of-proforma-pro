@@ -9,10 +9,39 @@
 // select-only for authenticated, and `team_directory` (a trigger-synced table,
 // never a view over auth.users) exposes exactly
 // id+email of team members so a claim reads as a person, not a uuid.
-import { useEffect, useState } from "react";
-import { Loader2, Search, Trash2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useEffect, useState, type ReactNode } from "react";
+import { Search, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogBody,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
+  Spinner,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@htl/proforma-ui";
+import { PageHeader } from "@/components/PageHeader";
 import { toast } from "@/hooks/use-toast";
 import { useAuth } from "@/lib/auth";
 import { fmtPct, fmtUSD } from "@/lib/proforma";
@@ -63,6 +92,21 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysLeft = (expiresAt: string, nowMs: number): number =>
   Math.ceil((new Date(expiresAt).getTime() - nowMs) / DAY_MS);
 
+/** The small "where did this come from" word next to a pro forma's name. */
+const sourceBadge = (source: string | null, className?: string) => {
+  if (source === "public") return <Badge tone="neutral" className={className}>Self-serve</Badge>;
+  if (source === "lo_direct_send") return <Badge tone="primary" className={className}>Direct send</Badge>;
+  return null;
+};
+
+/** One labelled value in the details dialog. */
+const Detail = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex min-w-0 flex-col gap-0.5">
+    <dt className="text-2xs font-semibold uppercase tracking-[0.12em] text-pf-ink-subtle">{label}</dt>
+    <dd className="break-words text-sm text-pf-ink tabular-nums">{children}</dd>
+  </div>
+);
+
 const Submissions = () => {
   const configured = isCloudConfigured();
   const { isAdmin } = useAuth();
@@ -74,8 +118,10 @@ const Submissions = () => {
   const [directory, setDirectory] = useState<Record<string, string>>({});
   const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
-  // Two-tap delete, same as CloudSave: first tap arms, second confirms.
-  const [deleteArmId, setDeleteArmId] = useState<string | null>(null);
+  // The row whose details dialog is open.
+  const [detail, setDetail] = useState<SubmissionRow | null>(null);
+  // Delete asks first: the row waiting in the confirmation dialog.
+  const [pendingDelete, setPendingDelete] = useState<SubmissionRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const handleDelete = async (row: SubmissionRow) => {
@@ -88,7 +134,7 @@ const Submissions = () => {
       toast({ title: "Couldn't delete", description: e instanceof Error ? e.message : String(e), variant: "destructive" });
     } finally {
       setDeleting(false);
-      setDeleteArmId(null);
+      setPendingDelete(null);
     }
   };
 
@@ -220,14 +266,12 @@ const Submissions = () => {
     const rec = sent[id];
     // No record is "not sent", not "failed" — a saved-but-unsent pro forma is a
     // normal state (it's how the two team-built ones sat with nowhere to go).
-    if (!rec) return <span className="text-white/40">not sent</span>;
+    if (!rec) return <span className="text-pf-ink-subtle">not sent</span>;
     const ok = rec.status === "sent";
     return (
-      <div className="leading-tight">
-        <div style={ok ? { color: "hsl(var(--success))" } : undefined} className={ok ? "" : "text-white/85"}>
-          {ok ? "Sent" : rec.status}
-        </div>
-        <div className="text-[11px] text-white/50">{new Date(rec.at).toLocaleDateString()}</div>
+      <div className="flex flex-col items-start gap-1">
+        <Badge tone={ok ? "accent" : rec.status === "failed" ? "danger" : "warning"}>{ok ? "Sent" : rec.status}</Badge>
+        <span className="text-xs text-pf-ink-subtle">{new Date(rec.at).toLocaleDateString()}</span>
       </div>
     );
   };
@@ -239,145 +283,188 @@ const Submissions = () => {
   const overriderEmail = (r: SubmissionRow): string | null =>
     r.splitOverriddenBy ? (directory[r.splitOverriddenBy] ?? r.splitOverriddenBy.slice(0, 8)) : null;
 
+  const overrideTitle = (r: SubmissionRow) =>
+    `Split granted by an admin${overriderEmail(r) ? ` (${overriderEmail(r)})` : ""} — the volume-derived band did not apply.`;
+
   const claimCell = (nmls: string | null) => {
     const claim = nmls ? claims[nmls] : undefined;
-    if (!claim) return <span className="text-white/40">unclaimed</span>;
+    if (!claim) return <span className="text-pf-ink-subtle">unclaimed</span>;
     const left = daysLeft(claim.expiresAt, now);
     return (
       <div className="leading-tight">
-        <div className="text-white/85">{claim.sourcedByEmail}</div>
-        <div className="text-[11px] text-white/50">
+        <div className="break-all">{claim.sourcedByEmail}</div>
+        <div className="text-xs text-pf-ink-subtle">
           {new Date(claim.sourcedAt).toLocaleDateString()} ·{" "}
-          {left > 0 ? (
-            <span style={{ color: "hsl(var(--success))" }}>{left}d left</span>
-          ) : (
-            <span className="text-white/40">expired</span>
-          )}
+          {left > 0 ? <span className="text-pf-ink-muted">{left}d left</span> : <span className="text-pf-warning">expired</span>}
         </div>
       </div>
     );
   };
 
-  return (
-    <div className="max-w-7xl mx-auto px-4 md:px-6 py-6 space-y-5">
-      <div>
-        <h1 className="font-display font-bold text-2xl text-white">Submissions</h1>
-        <p className="text-sm text-white/65 mt-0.5">
-          {isAdmin === true
-            ? "Every pro forma saved or submitted — recruit contact, derived payroll economics, and the HTL5 sourcing claim (90-day window). Internal only — none of this is shown to the recruit."
-            : "Your pro formas — every recruit you've sent one to or who came through your link, with their HTL5 claim status. Internal only — none of this is shown to the recruit."}
-        </p>
-      </div>
+  const splitText = (r: SubmissionRow) => (r.loSplit == null ? "—" : `${r.loSplit}/${100 - r.loSplit}`);
 
-      {configured && (
-        <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" aria-hidden />
-          <Input
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Search by name, NMLS, or email"
-            aria-label="Search submissions by name, NMLS, or email"
-            className="pl-9"
-          />
-        </div>
-      )}
+  return (
+    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 md:px-8 md:py-10">
+      <PageHeader
+        eyebrow="Recruiting"
+        title="Submissions"
+        description={isAdmin === true
+          ? "Every pro forma saved or submitted, with the recruit's contact, the payroll economics and the 90-day HTL5 claim; none of it is shown to the recruit."
+          : "Every recruit you've sent a pro forma to or who came through your link, with their HTL5 claim status; none of it is shown to the recruit."}
+        actions={configured ? (
+          <div className="w-64 max-w-full sm:w-80">
+            <Input
+              value={q}
+              onChange={e => setQ(e.target.value)}
+              placeholder="Search by name, NMLS, or email"
+              aria-label="Search submissions by name, NMLS, or email"
+              leading={<Search aria-hidden="true" />}
+            />
+          </div>
+        ) : undefined}
+      />
 
       {!configured ? (
-        <div className="glass-panel p-6 text-sm text-white/70">
-          Supabase isn't configured, so submissions are unavailable.
-        </div>
+        <Card>
+          <p className="text-sm text-pf-ink-muted">Supabase isn't configured, so submissions are unavailable.</p>
+        </Card>
       ) : (
-        <section className="glass-panel p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-white/65 border-b border-white/10">
-                  <th className="py-3 px-4 font-semibold">Pro Forma</th>
-                  <th className="py-3 px-2 font-semibold">NMLS</th>
-                  <th className="py-3 px-2 font-semibold">Recruit Email</th>
-                  <th className="py-3 px-2 font-semibold">Sent</th>
-                  <th className="py-3 px-2 font-semibold">HTL5 Sourced By</th>
-                  <th className="py-3 px-2 font-semibold">Volume</th>
-                  <th className="py-3 px-2 font-semibold">Split</th>
-                  <th className="py-3 px-2 font-semibold">Team</th>
-                  <th className="py-3 px-2 font-semibold">Payroll Overhead</th>
-                  <th className="py-3 px-2 font-semibold">Derived Holdback</th>
-                  <th className="py-3 px-2 font-semibold">Final LO Net</th>
-                  <th className="py-3 px-4 font-semibold text-right">Updated</th>
-                  {isAdmin === true && <th className="py-3 px-2" aria-label="Actions" />}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <tr><td colSpan={13} className="py-10 text-center text-white/65"><Loader2 className="h-5 w-5 animate-spin inline" /></td></tr>
-                ) : rows.length === 0 ? (
-                  <tr><td colSpan={13} className="py-10 text-center text-white/65">No pro formas yet.</td></tr>
-                ) : visible.length === 0 ? (
-                  <tr><td colSpan={13} className="py-10 text-center text-white/65">
-                    No match for &ldquo;{q.trim()}&rdquo; in {rows.length} pro forma{rows.length === 1 ? "" : "s"}.
-                  </td></tr>
-                ) : visible.map(r => (
-                  <tr key={r.id} className="border-b border-white/[0.07] hover:bg-white/[0.05]">
-                    <td className="py-3 px-4 font-medium text-white">
-                      {r.name}
-                      {r.source === "public" && (
-                        <span className="ml-2 text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 bg-white/10 text-white/70">self-serve</span>
-                      )}
-                      {r.source === "lo_direct_send" && (
-                        <span className="ml-2 text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 bg-success/20 text-white/80">direct send</span>
-                      )}
-                    </td>
-                    <td className="px-2 text-white/65 tabular-nums">{r.nmls ?? "—"}</td>
-                    <td className="px-2 text-white/85">{r.recruitEmail ?? "—"}</td>
-                    <td className="px-2">{sentCell(r.id)}</td>
-                    <td className="px-2">{claimCell(r.nmls)}</td>
-                    <td className="px-2 text-white/85 tabular-nums">{r.annualVolume == null ? "—" : fmtUSD(r.annualVolume, { compact: true })}</td>
-                    <td className="px-2 text-white/85 tabular-nums">
-                      {r.loSplit == null ? "—" : `${r.loSplit}/${100 - r.loSplit}`}
+        <Card as="section">
+          {loading ? (
+            <div className="flex justify-center py-10">
+              <Spinner label="Loading submissions" />
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="py-8 text-center text-sm text-pf-ink-muted">No pro formas yet.</p>
+          ) : visible.length === 0 ? (
+            <p className="py-8 text-center text-sm text-pf-ink-muted">
+              No match for &ldquo;{q.trim()}&rdquo; in {rows.length} pro forma{rows.length === 1 ? "" : "s"}.
+            </p>
+          ) : (
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableHeader>Pro forma</TableHeader>
+                  <TableHeader>NMLS</TableHeader>
+                  <TableHeader>Recruit email</TableHeader>
+                  <TableHeader>Sent</TableHeader>
+                  <TableHeader>HTL5 sourced by</TableHeader>
+                  <TableHeader numeric>Volume</TableHeader>
+                  <TableHeader numeric>Split</TableHeader>
+                  <TableHeader numeric emphasis>Final LO net</TableHeader>
+                  <TableHeader>Updated</TableHeader>
+                  <TableHeader><span className="sr-only">Actions</span></TableHeader>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {visible.map(r => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <span className="font-medium">{r.name}</span>
+                      {sourceBadge(r.source, "ml-2")}
+                    </TableCell>
+                    <TableCell className="tabular-nums text-pf-ink-muted">{r.nmls ?? "—"}</TableCell>
+                    <TableCell className="break-all">{r.recruitEmail ?? "—"}</TableCell>
+                    <TableCell>{sentCell(r.id)}</TableCell>
+                    <TableCell>{claimCell(r.nmls)}</TableCell>
+                    <TableCell numeric>{r.annualVolume == null ? "—" : fmtUSD(r.annualVolume, { compact: true })}</TableCell>
+                    <TableCell numeric>
+                      {splitText(r)}
                       {r.splitSource === "override" && (
-                        <span
-                          className="ml-1.5 text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 font-semibold"
-                          style={{ background: "hsl(var(--accent) / 0.18)", color: "hsl(var(--accent))" }}
-                          title={`Split granted by an admin${overriderEmail(r) ? ` (${overriderEmail(r)})` : ""} — the volume-derived band did not apply.`}
-                        >
-                          override
-                        </span>
+                        <Badge tone="warning" className="ml-1.5" title={overrideTitle(r)}>Override</Badge>
                       )}
-                    </td>
-                    <td className="px-2 text-white/65 tabular-nums">{r.employeeCount ?? "—"}</td>
-                    <td className="px-2 text-white/85 tabular-nums">{usd(r.payrollOverhead)}</td>
-                    <td className="px-2 tabular-nums" style={{ color: "hsl(var(--accent))" }}>{pct(r.derivedHoldbackPct)}</td>
-                    <td className="px-2 tabular-nums" style={{ color: "hsl(var(--success))" }}>{usd(r.finalLoNet)}</td>
-                    <td className="px-4 text-right text-white/65 whitespace-nowrap">{new Date(r.at).toLocaleString()}</td>
-                    {/* Admin-only cleanup (tests, messed-up sends). RLS is the
-                        real boundary — hiding the button is just honest UI. */}
-                    {isAdmin === true && (
-                      <td className="px-2 text-right whitespace-nowrap">
-                        {deleteArmId === r.id ? (
-                          <Button variant="destructive" size="sm" disabled={deleting} onClick={() => handleDelete(r)}>
-                            Confirm
-                          </Button>
-                        ) : (
+                    </TableCell>
+                    <TableCell numeric emphasis>{usd(r.finalLoNet)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-pf-ink-muted">{new Date(r.at).toLocaleString()}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button variant="link" size="sm" onClick={() => setDetail(r)} aria-label={`Details for ${r.name}`}>
+                          Details
+                        </Button>
+                        {/* Admin-only cleanup (tests, messed-up sends). RLS is the
+                            real boundary — hiding the button is just honest UI. */}
+                        {isAdmin === true && (
                           <Button
                             variant="ghost"
                             size="icon"
                             disabled={deleting}
-                            onClick={() => setDeleteArmId(r.id)}
-                            className="text-destructive hover:bg-destructive/10"
+                            onClick={() => setPendingDelete(r)}
                             aria-label={`Delete ${r.name}`}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 aria-hidden="true" />
                           </Button>
                         )}
-                      </td>
-                    )}
-                  </tr>
+                      </div>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+              </TableBody>
+            </Table>
+          )}
+        </Card>
       )}
+
+      {detail ? (
+        <Dialog open onOpenChange={o => { if (!o) setDetail(null); }}>
+          <DialogContent size="md">
+            <DialogHeader>
+              <DialogTitle>{detail.name}</DialogTitle>
+              <DialogDescription>
+                Updated {new Date(detail.at).toLocaleString()}
+                {detail.source === "public" ? " · self-serve" : detail.source === "lo_direct_send" ? " · direct send" : ""}.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody>
+              <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+                <Detail label="NMLS">{detail.nmls ?? "—"}</Detail>
+                <Detail label="Recruit email">{detail.recruitEmail ?? "—"}</Detail>
+                <Detail label="Recap">{sentCell(detail.id)}</Detail>
+                <Detail label="HTL5 sourced by">{claimCell(detail.nmls)}</Detail>
+                <Detail label="Annual volume">{detail.annualVolume == null ? "—" : fmtUSD(detail.annualVolume)}</Detail>
+                <Detail label="Split">
+                  {splitText(detail)}
+                  {detail.splitSource === "override" && (
+                    <span className="mt-1 block text-xs text-pf-warning">{overrideTitle(detail)}</span>
+                  )}
+                </Detail>
+                <Detail label="Team">{detail.employeeCount ?? "—"}</Detail>
+                <Detail label="Payroll overhead">{usd(detail.payrollOverhead)}</Detail>
+                <Detail label="Derived holdback">{pct(detail.derivedHoldbackPct)}</Detail>
+                <Detail label="Final LO net">{usd(detail.finalLoNet)}</Detail>
+              </dl>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="secondary">Close</Button>
+              </DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {pendingDelete ? (
+        <AlertDialog open onOpenChange={o => { if (!o && !deleting) setPendingDelete(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this pro forma?</AlertDialogTitle>
+              <AlertDialogDescription>It is removed for everyone and cannot be undone.</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogBody>
+              <p className="text-sm text-pf-ink-muted">
+                {pendingDelete.name}
+                {pendingDelete.nmls ? ` · NMLS ${pendingDelete.nmls}` : ""}
+                {pendingDelete.recruitEmail ? ` · ${pendingDelete.recruitEmail}` : ""}
+              </p>
+            </AlertDialogBody>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction loading={deleting} onClick={e => { e.preventDefault(); void handleDelete(pendingDelete); }}>
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : null}
     </div>
   );
 };

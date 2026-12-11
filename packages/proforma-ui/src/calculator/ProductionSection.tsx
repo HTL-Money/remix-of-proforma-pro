@@ -159,9 +159,9 @@ export function ProductionSection({ proforma, mode, onPull, pulling = false, ret
         </Field>
 
         {onPull ? (
-          <div className="pf-flex pf-flex-col pf-gap-1.5">
+          <div className="pf-flex pf-flex-col pf-gap-1.5 sm:pf-col-span-2">
             <span className="pf-text-sm pf-font-medium pf-text-ink">Live data</span>
-            <div className="pf-flex pf-gap-2">
+            <div className="pf-flex pf-flex-wrap pf-gap-2">
               <Segmented
                 aria-label="Look-back window"
                 size="md"

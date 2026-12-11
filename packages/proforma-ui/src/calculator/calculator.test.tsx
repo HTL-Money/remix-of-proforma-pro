@@ -184,6 +184,32 @@ describe("BucketsTable", () => {
     expect(screen.getByTestId("corr")).toHaveTextContent(String(CORR_MAX));
     expect(screen.getByText("Total")).toBeInTheDocument();
   });
+
+  it("shows each bucket's allocated files from the calc, not the state's stale fileCount", () => {
+    const s = sample();
+    const calc = calculate(s);
+    function T() {
+      const pf = useProForma(s);
+      return (
+        <PfRoot>
+          <BucketsTable proforma={pf} />
+        </PfRoot>
+      );
+    }
+    render(<T />);
+    const shown = calc.buckets.filter(c => c.bucket.active && c.bucket.key !== "broker_nonqm");
+    expect(shown.length).toBeGreaterThan(1);
+    let sum = 0;
+    for (const c of shown) {
+      expect(c.bucket.fileCount).toBeGreaterThan(0); // the mix allocates every active bucket here
+      const row = screen.getByText(c.bucket.label).closest("tr")!;
+      expect(within(row).getByText(String(c.bucket.fileCount))).toBeInTheDocument();
+      sum += c.bucket.fileCount;
+    }
+    expect(sum).toBe(s.annualFiles);
+    const total = screen.getByText("Total").closest("tr")!;
+    expect(within(total).getByText(String(s.annualFiles))).toBeInTheDocument();
+  });
 });
 
 describe("TeamDialog", () => {

@@ -57,10 +57,14 @@ export function ProFormaCalculator({
 
   return (
     <div className={cn("pf-flex pf-flex-col pf-gap-6", resultsBar && "pf-pb-20 lg:pf-pb-0", className)}>
-      <div className="pf-grid pf-items-start pf-gap-6 lg:pf-grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <ProductionSection proforma={proforma} mode={mode} onPull={onPull} pulling={pulling} retrPdfUrl={retrPdfUrl} className="pf-order-1 lg:pf-col-start-1" />
+      {/* minmax(0, …) columns and min-w-0 items: a wide table inside a card
+          scrolls within the card instead of widening the whole page. The
+          comparison spans the production and team rows and sticks beside
+          them; the six-column buckets table takes the full width below. */}
+      <div className="pf-grid pf-grid-cols-[minmax(0,1fr)] pf-items-start pf-gap-6 lg:pf-grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <ProductionSection proforma={proforma} mode={mode} onPull={onPull} pulling={pulling} retrPdfUrl={retrPdfUrl} className="pf-order-1 pf-min-w-0 lg:pf-col-start-1" />
 
-        <div className="pf-order-2 lg:pf-col-start-2 lg:pf-row-start-1 lg:pf-row-span-3 lg:pf-self-start lg:pf-sticky lg:pf-top-6">
+        <div className={cn("pf-order-2 pf-min-w-0 lg:pf-col-start-2 lg:pf-row-start-1 lg:pf-self-start lg:pf-sticky lg:pf-top-6", showTeam && "lg:pf-row-span-2")}>
           <ComparisonLedger
             ledger={ledger}
             strategyLabel={corrActive ? "Broker + Correspondent" : "Broker only"}
@@ -75,9 +79,9 @@ export function ProFormaCalculator({
           </ComparisonLedger>
         </div>
 
-        {showTeam ? <TeamCard employees={state.employees} calc={calc} onEdit={() => setTeamOpen(true)} className="pf-order-3 lg:pf-col-start-1" /> : null}
+        {showTeam ? <TeamCard employees={state.employees} calc={calc} onEdit={() => setTeamOpen(true)} className="pf-order-3 pf-min-w-0 lg:pf-col-start-1" /> : null}
 
-        <BucketsTable proforma={proforma} className="pf-order-4 lg:pf-col-start-1" />
+        <BucketsTable proforma={proforma} className="pf-order-4 pf-min-w-0 lg:pf-col-span-2" />
       </div>
 
       <TeamDialog

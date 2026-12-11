@@ -40,7 +40,9 @@ export function BucketsTable({ proforma, className }: BucketsTableProps) {
                     {b.channel} · {b.loanType} · {fmtUSD(fee)}/file
                   </div>
                 </TableCell>
-                <TableCell numeric>{c ? b.fileCount : "—"}</TableCell>
+                {/* The allocated count lives on the calc's resolved bucket;
+                    the state's own fileCount is a stale back-compat field. */}
+                <TableCell numeric>{c ? c.bucket.fileCount : "—"}</TableCell>
                 <TableCell numeric>{c ? fmtUSD(c.dollarVolume, { compact: true }) : "—"}</TableCell>
                 <TableCell numeric>
                   {broker ? (
