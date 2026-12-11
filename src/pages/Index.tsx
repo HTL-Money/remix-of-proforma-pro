@@ -280,7 +280,9 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
+      {/* The shell owns the <main> landmark; a second one inside it is a
+          nested-main violation. */}
+      <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
         <ProFormaCalculator
           proforma={proforma}
           mode={mode}
@@ -294,7 +296,7 @@ const Index = () => {
           askPayroll={askPayroll}
           onPayrollAnswer={answerPayroll}
         />
-      </main>
+      </div>
     </PfRoot>
   );
 };

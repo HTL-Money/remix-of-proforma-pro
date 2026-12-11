@@ -100,7 +100,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
       </aside>
 
       {/* Phone: top bar + drawer */}
-      <div className="sticky top-0 z-40 flex items-center gap-3 bg-pf-primary px-4 py-3 text-pf-primary-fg md:hidden">
+      <header className="sticky top-0 z-40 flex items-center gap-3 bg-pf-primary px-4 py-3 text-pf-primary-fg md:hidden">
         <button
           type="button"
           aria-label="Open menu"
@@ -110,7 +110,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
         <span className="font-display font-semibold text-pf-mint">Hometown Lending</span>
-      </div>
+      </header>
       {/* Radix Sheet supplies the modal behaviour a hand-rolled drawer lacks:
           focus trap, Escape-to-close, aria-modal, and body scroll lock. */}
       <Sheet open={open} onOpenChange={setOpen}>

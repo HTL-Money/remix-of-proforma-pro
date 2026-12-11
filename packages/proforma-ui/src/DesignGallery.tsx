@@ -208,7 +208,8 @@ export function DesignGallery() {
             </ul>
           </nav>
 
-          <main className="pf-flex pf-min-w-0 pf-flex-1 pf-flex-col pf-gap-16">
+          {/* Not a <main>: the host's shell supplies the landmark. */}
+          <div className="pf-flex pf-min-w-0 pf-flex-1 pf-flex-col pf-gap-16">
             {/* ---------------------------------------------------------- */}
             <Section id="colour" title="Colour" lede="Hometown Lending's navy and green, a warm neutral scale, and two status colours. Every value is a CSS custom property a host can override; the names are semantic so a dark host only has to change the values.">
               <div className="pf-flex pf-flex-col pf-gap-4">
@@ -486,7 +487,9 @@ export function DesignGallery() {
                       <TableHeader>Annual volume</TableHeader>
                       <TableHeader numeric>LO split</TableHeader>
                       <TableHeader numeric>HTL split</TableHeader>
-                      <TableHeader />
+                      <TableHeader>
+                        <span className="pf-sr-only">Status</span>
+                      </TableHeader>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -633,7 +636,7 @@ export function DesignGallery() {
                 <CalculatorDemo />
               </Example>
             </Section>
-          </main>
+          </div>
         </div>
 
         <footer className="pf-mt-16 pf-border-t pf-border-border pf-pt-6 pf-text-xs pf-text-ink-subtle">

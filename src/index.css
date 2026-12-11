@@ -8,8 +8,9 @@
    the mobile nav sheet. Nothing else should read them. */
 @layer base {
   :root {
-    /* Hometown Lending palette
-       Deep navy #13294B · HTL green #4F8F77 · Soft blue #8DA8D1
+    /* Hometown Lending palette (the source of truth is
+       packages/proforma-ui/src/tokens.ts)
+       Deep navy #13294B · HTL green #3F7D63 · Soft blue #8DA8D1
        Light mint #D5ECE2 · Warm gray #CBCBCB */
     --background: 0 0% 100%;
     --foreground: 217 60% 18%;
@@ -31,8 +32,8 @@
     --muted: 0 0% 96%;
     --muted-foreground: 217 15% 38%;
 
-    /* HTL green #4F8F77 used as primary accent */
-    --accent: 161 28% 44%;
+    /* HTL green #3F7D63 used as primary accent */
+    --accent: 155 33% 37%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 45%;

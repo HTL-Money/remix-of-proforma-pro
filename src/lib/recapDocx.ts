@@ -26,8 +26,8 @@ import { BRANDING_LINE } from "../../supabase/functions/send-recap/template";
 import { fmtUSD } from "@/lib/proforma";
 
 const NAVY = "13294B";
-const GREEN = "4F8F77";
-const GRAY = "7a7a7a";
+const GREEN = "3F7D63";
+const GRAY = "6b6b6b";
 
 const usd = (v: number | null | undefined) => fmtUSD(v != null && isFinite(v) ? v : 0);
 const num = (v: number | null | undefined) =>

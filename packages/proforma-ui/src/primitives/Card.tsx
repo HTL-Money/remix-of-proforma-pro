@@ -36,19 +36,25 @@ export interface CardHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
   action?: React.ReactNode;
   /** Small uppercase line above the title. */
   eyebrow?: React.ReactNode;
+  /** Heading level of the title. A card straight under the page's h1 is an
+   *  h2 (the default); a card inside a titled section is an h3. */
+  level?: 2 | 3 | 4;
 }
 
-export const CardHeader = ({ className, title, description, action, eyebrow, children, ...props }: CardHeaderProps) => (
+export const CardHeader = ({ className, title, description, action, eyebrow, level = 2, children, ...props }: CardHeaderProps) => {
+  const Heading = `h${level}` as const;
+  return (
   <div className={cn("pf-flex pf-items-start pf-justify-between pf-gap-4", className)} {...props}>
     <div className="pf-min-w-0 pf-flex pf-flex-col pf-gap-1">
-      {eyebrow ? <p className="pf-text-2xs pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle">{eyebrow}</p> : null}
-      {title ? <h3 className="pf-font-display pf-text-lg pf-font-semibold pf-leading-tight pf-text-primary [.pf-bg-primary_&]:pf-text-primary-fg">{title}</h3> : null}
+      {eyebrow ? <p className="pf-text-2xs pf-font-semibold pf-uppercase pf-tracking-[0.1em] pf-text-ink-subtle [.pf-bg-primary_&]:pf-text-primary-fg/70">{eyebrow}</p> : null}
+      {title ? <Heading className="pf-font-display pf-text-lg pf-font-semibold pf-leading-tight pf-text-primary [.pf-bg-primary_&]:pf-text-primary-fg">{title}</Heading> : null}
       {description ? <p className="pf-text-sm pf-text-ink-muted [.pf-bg-primary_&]:pf-text-primary-fg/75">{description}</p> : null}
       {children}
     </div>
     {action ? <div className="pf-flex pf-shrink-0 pf-items-center pf-gap-2">{action}</div> : null}
   </div>
-);
+  );
+};
 CardHeader.displayName = "CardHeader";
 
 export const CardBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

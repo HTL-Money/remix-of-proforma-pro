@@ -37,7 +37,11 @@ export const MoneyInput = React.forwardRef<HTMLInputElement, MoneyInputProps>(
           cancelled.current = false;
           setDraft(value ? String(Math.round(value)) : "");
           const el = e.currentTarget;
-          requestAnimationFrame(() => el.select());
+          // select() also focuses, so if focus has already moved on (a fast
+          // Tab-Tab, a screen reader) the frame would drag it back here.
+          requestAnimationFrame(() => {
+            if (document.activeElement === el) el.select();
+          });
           onFocus?.(e);
         }}
         onChange={e => setDraft(e.target.value)}
